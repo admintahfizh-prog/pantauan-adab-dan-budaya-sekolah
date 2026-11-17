@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Helper Functions
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Test connection doc for initial boot verification & heartbeat
+    match /test/{testId} {
+      allow get, write: if isValidId(testId);
+      allow list: if true;
+    }
+
+    // Admins collection
+    match /admins/{adminId} {
+      allow get, write: if isValidId(adminId);
+      allow list: if true;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow get, write: if isValidId(userId);
+      allow list: if true;
+    }
+
+    // Homeroom Teachers collection - master data wali kelas (7A-9E)
+    match /homeroomTeachers/{teacherId} {
+      allow get, write: if isValidId(teacherId);
+      allow list: if true;
+    }
+
+    // Students collection - master data siswa SMP Islam Al Azhar 21
+    match /students/{studentId} {
+      allow get, write: if isValidId(studentId);
+      allow list: if true;
+    }
+
+    // Daily Logs collection - checklist amalan ibadah harian & adab
+    match /dailyLogs/{logId} {
+      allow get, write: if isValidId(logId);
+      allow list: if true;
+    }
+
+    // Exam Records collection - ujian praktik sholat & dzikir
+    match /examRecords/{recordId} {
+      allow get, write: if isValidId(recordId);
+      allow list: if true;
+    }
+
+    // Settings collection - profil sekolah & konfigurasi raport
+    match /settings/{settingId} {
+      allow get, write: if isValidId(settingId);
+      allow list: if true;
+    }
+
+    // Budaya Awards collection - penghargaan & prestasi siswa
+    match /budayaAwards/{awardId} {
+      allow get, write: if isValidId(awardId);
+      allow list: if true;
+    }
+
+    // Budaya Violations collection - catatan kedisiplinan siswa
+    match /budayaViolations/{violationId} {
+      allow get, write: if isValidId(violationId);
+      allow list: if true;
+    }
+
+    // Attendance Records collection - absensi kehadiran & sholat
+    match /attendanceRecords/{recordId} {
+      allow get, write: if isValidId(recordId);
+      allow list: if true;
+    }
+
+    // WhatsApp Attendance notification logs
+    match /waAttendanceLogs/{logId} {
+      allow get, write: if isValidId(logId);
+      allow list: if true;
+    }
+
+    // Calendar Events collection - agenda kegiatan sekolah
+    match /calendarEvents/{eventId} {
+      allow get, write: if isValidId(eventId);
+      allow list: if true;
+    }
+
+    // Notifications collection - notifikasi sistem
+    match /notifications/{notificationId} {
+      allow get, write: if isValidId(notificationId);
+      allow list: if true;
+    }
+  }
+}

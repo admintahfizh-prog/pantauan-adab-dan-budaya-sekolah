@@ -1,0 +1,463 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-arabic {
+    font-family: 'Amiri', serif;
+  }
+}
+
+/* ============================================================================
+   COLORFUL KID-FRIENDLY THEME ENGINE (6 PILIHAN TAMPILAN BERWARNA CERIA)
+   ============================================================================ */
+@media screen {
+  /* 1. ZAMRUD AL-AZHAR (Default Emerald & Teal Glow) */
+  [data-theme="zamrud"]:not(.dark) {
+    background-image: radial-gradient(circle at 10% 0%, rgba(16, 185, 129, 0.10), transparent 45%),
+                      radial-gradient(circle at 90% 10%, rgba(245, 158, 11, 0.08), transparent 40%);
+  }
+
+  /* 2. SAMUDRA BINTANG (Ocean Sky Blue & Cyan) */
+  [data-theme="samudra"]:not(.dark) {
+    background-color: #f0f9ff !important;
+    background-image: radial-gradient(circle at 12% 5%, rgba(14, 165, 233, 0.14), transparent 45%),
+                      radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.10), transparent 45%);
+  }
+  [data-theme="samudra"] .bg-emerald-700,
+  [data-theme="samudra"] .bg-emerald-600 {
+    background-color: #0284c7 !important;
+  }
+  [data-theme="samudra"] .hover\:bg-emerald-800:hover,
+  [data-theme="samudra"] .hover\:bg-emerald-700:hover {
+    background-color: #0369a1 !important;
+  }
+  [data-theme="samudra"] .text-emerald-700,
+  [data-theme="samudra"] .text-emerald-800 {
+    color: #0369a1 !important;
+  }
+  [data-theme="samudra"] .border-emerald-600,
+  [data-theme="samudra"] .border-emerald-500 {
+    border-color: #0284c7 !important;
+  }
+  [data-theme="samudra"]:not(.dark) .bg-emerald-50,
+  [data-theme="samudra"]:not(.dark) .bg-emerald-50\/60,
+  [data-theme="samudra"]:not(.dark) .bg-emerald-50\/50 {
+    background-color: #e0f2fe !important;
+  }
+
+  /* 3. MENTARI CERIA (Warm Sunrise Orange & Golden Amber) */
+  [data-theme="mentari"]:not(.dark) {
+    background-color: #fffbeb !important;
+    background-image: radial-gradient(circle at 15% 5%, rgba(249, 115, 22, 0.14), transparent 45%),
+                      radial-gradient(circle at 85% 15%, rgba(234, 179, 8, 0.14), transparent 45%);
+  }
+  [data-theme="mentari"] .bg-emerald-700,
+  [data-theme="mentari"] .bg-emerald-600 {
+    background-color: #ea580c !important;
+  }
+  [data-theme="mentari"] .hover\:bg-emerald-800:hover,
+  [data-theme="mentari"] .hover\:bg-emerald-700:hover {
+    background-color: #c2410c !important;
+  }
+  [data-theme="mentari"] .text-emerald-700,
+  [data-theme="mentari"] .text-emerald-800 {
+    color: #c2410c !important;
+  }
+  [data-theme="mentari"] .border-emerald-600,
+  [data-theme="mentari"] .border-emerald-500 {
+    border-color: #ea580c !important;
+  }
+  [data-theme="mentari"]:not(.dark) .bg-emerald-50,
+  [data-theme="mentari"]:not(.dark) .bg-emerald-50\/60,
+  [data-theme="mentari"]:not(.dark) .bg-emerald-50\/50 {
+    background-color: #ffedd5 !important;
+  }
+
+  /* 4. GALAKSI ANGKASA (Cosmic Violet, Purple & Neon Pink) */
+  [data-theme="angkasa"]:not(.dark) {
+    background-color: #faf5ff !important;
+    background-image: radial-gradient(circle at 10% 5%, rgba(139, 92, 246, 0.15), transparent 45%),
+                      radial-gradient(circle at 90% 15%, rgba(236, 72, 153, 0.12), transparent 45%);
+  }
+  [data-theme="angkasa"] .bg-emerald-700,
+  [data-theme="angkasa"] .bg-emerald-600 {
+    background-color: #7c3aed !important;
+  }
+  [data-theme="angkasa"] .hover\:bg-emerald-800:hover,
+  [data-theme="angkasa"] .hover\:bg-emerald-700:hover {
+    background-color: #6d28d9 !important;
+  }
+  [data-theme="angkasa"] .text-emerald-700,
+  [data-theme="angkasa"] .text-emerald-800 {
+    color: #6d28d9 !important;
+  }
+  [data-theme="angkasa"] .border-emerald-600,
+  [data-theme="angkasa"] .border-emerald-500 {
+    border-color: #7c3aed !important;
+  }
+  [data-theme="angkasa"]:not(.dark) .bg-emerald-50,
+  [data-theme="angkasa"]:not(.dark) .bg-emerald-50\/60,
+  [data-theme="angkasa"]:not(.dark) .bg-emerald-50\/50 {
+    background-color: #f3e8ff !important;
+  }
+
+  /* 5. TAMAN SAKURA (Cheerful Rose Pink & Peach) */
+  [data-theme="sakura"]:not(.dark) {
+    background-color: #fff1f2 !important;
+    background-image: radial-gradient(circle at 12% 5%, rgba(244, 63, 94, 0.14), transparent 45%),
+                      radial-gradient(circle at 88% 15%, rgba(251, 146, 60, 0.12), transparent 45%);
+  }
+  [data-theme="sakura"] .bg-emerald-700,
+  [data-theme="sakura"] .bg-emerald-600 {
+    background-color: #e11d48 !important;
+  }
+  [data-theme="sakura"] .hover\:bg-emerald-800:hover,
+  [data-theme="sakura"] .hover\:bg-emerald-700:hover {
+    background-color: #be123c !important;
+  }
+  [data-theme="sakura"] .text-emerald-700,
+  [data-theme="sakura"] .text-emerald-800 {
+    color: #be123c !important;
+  }
+  [data-theme="sakura"] .border-emerald-600,
+  [data-theme="sakura"] .border-emerald-500 {
+    border-color: #e11d48 !important;
+  }
+  [data-theme="sakura"]:not(.dark) .bg-emerald-50,
+  [data-theme="sakura"]:not(.dark) .bg-emerald-50\/60,
+  [data-theme="sakura"]:not(.dark) .bg-emerald-50\/50 {
+    background-color: #ffe4e6 !important;
+  }
+
+  /* 6. PELANGI CERIA (Multi-Color Joyful Spectrum) */
+  [data-theme="pelangi"]:not(.dark) {
+    background-color: #f8fafc !important;
+    background-image: radial-gradient(circle at 8% 8%, rgba(59, 130, 246, 0.14), transparent 35%),
+                      radial-gradient(circle at 50% 4%, rgba(16, 185, 129, 0.13), transparent 35%),
+                      radial-gradient(circle at 92% 10%, rgba(245, 158, 11, 0.15), transparent 35%),
+                      radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.10), transparent 40%);
+  }
+  [data-theme="pelangi"] .bg-emerald-700,
+  [data-theme="pelangi"] .bg-emerald-600 {
+    background-image: linear-gradient(135deg, #4f46e5, #059669) !important;
+  }
+  [data-theme="pelangi"] .text-emerald-700,
+  [data-theme="pelangi"] .text-emerald-800 {
+    color: #4f46e5 !important;
+  }
+  [data-theme="pelangi"] .border-emerald-600,
+  [data-theme="pelangi"] .border-emerald-500 {
+    border-color: #6366f1 !important;
+  }
+}
+
+.report-safe-zone {
+  padding: 18mm 20mm !important;
+}
+
+@media screen {
+  #f4-print-isolation-root {
+    display: none !important;
+  }
+}
+
+@media screen {
+  /* ============================================================================
+     SIDEBAR TAB TRANSITION & SUBMENU ANIMATIONS
+     ============================================================================ */
+  @keyframes tabStageEnter {
+    0% {
+      opacity: 0;
+      transform: perspective(1200px) translate3d(0, 12px, -14px) scale(0.992);
+    }
+    100% {
+      opacity: 1;
+      transform: perspective(1200px) translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  .tab-stage-enter {
+    animation: tabStageEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes sidebarSubmenuEnter {
+    0% {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .sidebar-submenu-enter {
+    animation: sidebarSubmenuEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .sidebar-nav-btn {
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sidebar-nav-btn:hover {
+      transform: translateX(3px) translateY(-1px);
+      box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14);
+    }
+  }
+
+  /* ============================================================================
+     UNIVERSAL FLOATING SHADOW, 3D PERSPECTIVE & INTERACTIVE TABLES
+     ============================================================================ */
+  main :is(div, section, article, aside, form):is(.rounded-3xl, .rounded-2xl, .rounded-xl, .rounded-lg)[class*="border"]:not(.no-3d):not(.print-only-sheet):not([role="dialog"]):not(.fixed),
+  main :is(div, section, article):is(.rounded-3xl, .rounded-2xl, .rounded-xl)[class*="bg-gradient"]:not(.no-3d):not(.print-only-sheet),
+  main :is(div, section, article):is(.rounded-3xl, .rounded-2xl, .rounded-xl)[class*="bg-white"]:not(.no-3d):not(.print-only-sheet),
+  main table:not(.print-only-sheet *),
+  aside :is(div, section):is(.rounded-2xl, .rounded-xl)[class*="border"]:not(.no-3d) {
+    box-shadow:
+      0 9px 24px -8px rgba(15, 23, 42, 0.12),
+      0 3px 9px -3px rgba(15, 23, 42, 0.06);
+    transition:
+      transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 240ms ease,
+      background-color 240ms ease;
+  }
+
+  .dark main :is(div, section, article, aside, form):is(.rounded-3xl, .rounded-2xl, .rounded-xl, .rounded-lg)[class*="border"]:not(.no-3d):not(.print-only-sheet):not([role="dialog"]):not(.fixed),
+  .dark main :is(div, section, article):is(.rounded-3xl, .rounded-2xl, .rounded-xl)[class*="bg-gradient"]:not(.no-3d):not(.print-only-sheet),
+  .dark main :is(div, section, article):is(.rounded-3xl, .rounded-2xl, .rounded-xl)[class*="bg-slate-900"]:not(.no-3d):not(.print-only-sheet),
+  .dark main table:not(.print-only-sheet *),
+  .dark aside :is(div, section):is(.rounded-2xl, .rounded-xl)[class*="border"]:not(.no-3d) {
+    box-shadow:
+      0 11px 28px -8px rgba(2, 6, 23, 0.58),
+      0 4px 12px -2px rgba(2, 6, 23, 0.38),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  aside {
+    box-shadow: 6px 0 26px -12px rgba(15, 23, 42, 0.13);
+  }
+
+  .dark aside {
+    box-shadow: 8px 0 30px -10px rgba(2, 6, 23, 0.6);
+  }
+
+  header {
+    box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.11);
+  }
+
+  .dark header {
+    box-shadow: 0 8px 24px -8px rgba(2, 6, 23, 0.5);
+  }
+
+  footer {
+    box-shadow: 0 -6px 20px -12px rgba(15, 23, 42, 0.08);
+  }
+
+  .dark footer {
+    box-shadow: 0 -8px 24px -10px rgba(2, 6, 23, 0.45);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .is-3d-floating {
+      transform: perspective(1200px)
+        rotateX(var(--rx, 0deg))
+        rotateY(var(--ry, 0deg))
+        translate3d(0, var(--ty, 0px), 0)
+        scale(var(--sc, 1)) !important;
+      box-shadow:
+        var(--sx, 0px) var(--sy, 11px) 26px -7px rgba(15, 23, 42, var(--s-alpha, 0.15)),
+        0 4px 12px -4px rgba(16, 185, 129, 0.08) !important;
+      transition:
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 220ms ease !important;
+      will-change: transform, box-shadow;
+    }
+
+    .dark .is-3d-floating {
+      box-shadow:
+        var(--sx, 0px) var(--sy, 12px) 30px -6px rgba(2, 6, 23, 0.65),
+        0 5px 14px -4px rgba(16, 185, 129, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    }
+
+    /* Interactive Table Rows & Cells */
+    main tbody tr {
+      transition:
+        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 180ms ease;
+    }
+
+    main tbody tr:hover {
+      box-shadow:
+        inset 3px 0 0 0 rgba(16, 185, 129, 0.65),
+        0 4px 10px -5px rgba(15, 23, 42, 0.1);
+      background-color: rgba(16, 185, 129, 0.045);
+      position: relative;
+      z-index: 2;
+    }
+
+    .dark main tbody tr:hover {
+      box-shadow:
+        inset 3px 0 0 0 rgba(52, 211, 153, 0.65),
+        0 5px 14px -6px rgba(2, 6, 23, 0.58);
+      background-color: rgba(16, 185, 129, 0.08);
+    }
+
+    main tbody td {
+      transition: background-color 180ms ease;
+    }
+
+    main tbody td:hover {
+      background-color: rgba(16, 185, 129, 0.08);
+    }
+
+    /* Subtle Hover Elevation on Interactive Buttons */
+    main button:not(:disabled),
+    header button:not(:disabled) {
+      transition:
+        transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease;
+    }
+
+    main button:not(:disabled):hover,
+    header button:not(:disabled):hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 7px 16px -6px rgba(15, 23, 42, 0.16);
+    }
+
+    main button:not(:disabled):active,
+    header button:not(:disabled):active {
+      transform: translateY(0) scale(0.985);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-stage-enter,
+  .sidebar-submenu-enter {
+    animation: none !important;
+  }
+
+  .is-3d-floating,
+  .sidebar-nav-btn:hover,
+  main tbody tr:hover,
+  main button:not(:disabled):hover,
+  header button:not(:disabled):hover {
+    transform: none !important;
+    animation: none !important;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+  }
+}
+
+@media print {
+  @page {
+    size: 215mm 330mm;
+    margin: 0mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transform: none !important;
+    box-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 215mm !important;
+    height: 330mm !important;
+    max-height: 330mm !important;
+    overflow: hidden !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* When printing a report card, hide the entire app UI (#root, modals, headers)
+     and show ONLY #f4-print-isolation-root so strictly 1 F4 page of the report card is printed */
+  body.printing-single-report > *:not(#f4-print-isolation-root) {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body.printing-single-report #f4-print-isolation-root {
+    display: block !important;
+    visibility: visible !important;
+    width: 215mm !important;
+    min-height: 330mm !important;
+    max-height: 330mm !important;
+    height: 330mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    page-break-after: avoid !important;
+    page-break-before: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .no-print,
+  .no-print *,
+  header,
+  aside,
+  nav,
+  footer {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  .print-only-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 auto !important;
+    width: 215mm !important;
+    max-width: 215mm !important;
+    min-height: 330mm !important;
+    max-height: 330mm !important;
+    height: 330mm !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    page-break-after: avoid !important;
+    page-break-before: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .report-safe-zone {
+    padding: 12mm 16mm !important;
+  }
+}

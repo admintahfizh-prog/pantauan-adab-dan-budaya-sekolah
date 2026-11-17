@@ -1,0 +1,6 @@
+{
+  "name": "Pantau Adab & Ibadah Al Azhar 21",
+  "description": "Aplikasi pantauan adab, checklist ibadah harian real-time, ujian praktik sholat & dzikir, analitik karakter, dan cetak raport adab resmi SMP Islam Al Azhar 21 Sukoharjo.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

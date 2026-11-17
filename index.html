@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <script>
+      (function() {
+        function isBenignError(err, msg) {
+          var str = ((err && (err.message || err.stack)) || msg || String(err || '')).toLowerCase();
+          return str.includes('websocket') || str.includes('@vite/client') || str.includes('closed without opened') || str.includes('vite:ws');
+        }
+        window.addEventListener('unhandledrejection', function(event) {
+          if (isBenignError(event.reason)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        }, true);
+        window.addEventListener('error', function(event) {
+          if (isBenignError(event.error, event.message)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        }, true);
+      })();
+    </script>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Pantau Adab &amp; Ibadah Al Azhar 21</title>
+    <meta name="description" content="Aplikasi pantauan adab, checklist ibadah harian real-time, ujian praktik sholat &amp; dzikir, analitik karakter, dan cetak raport adab resmi SMP Islam Al Azhar 21 Sukoharjo." />
+    <meta property="og:title" content="Pantau Adab &amp; Ibadah Al Azhar 21" />
+    <meta property="og:description" content="Aplikasi pantauan adab, checklist ibadah harian real-time, ujian praktik sholat &amp; dzikir, analitik karakter, dan cetak raport adab resmi SMP Islam Al Azhar 21 Sukoharjo." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#059669" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="AdabAlAzhar" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous" />
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-emerald-600 selection:text-white dark:bg-slate-950 dark:text-slate-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,484 @@
+{
+  "entities": {
+    "Admin": {
+      "title": "Admin",
+      "description": "Administrator record for access control",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Admin email address"
+        },
+        "role": {
+          "type": "string",
+          "description": "User role",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation ISO timestamp"
+        }
+      },
+      "required": ["email", "role"]
+    },
+    "HomeroomTeacher": {
+      "title": "HomeroomTeacher",
+      "description": "Homeroom teacher (Wali Kelas) assigned to a class rombel",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Homeroom teacher identifier"
+        },
+        "kelas": {
+          "type": "string",
+          "description": "Class rombel name"
+        },
+        "jenjang": {
+          "type": "string",
+          "description": "Grade level",
+          "enum": ["7", "8", "9"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name with academic title"
+        },
+        "nik": {
+          "type": "string",
+          "description": "Employee ID or national identity number"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone or WhatsApp number"
+        },
+        "username": {
+          "type": "string",
+          "description": "Login username"
+        }
+      },
+      "required": ["id", "kelas", "jenjang", "name", "username"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Application user account",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "User account ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name"
+        },
+        "username": {
+          "type": "string",
+          "description": "Username"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role in the system",
+          "enum": ["admin", "guru", "murid"]
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Linked student profile ID"
+        },
+        "kelasDiampu": {
+          "type": "string",
+          "description": "Class managed by teacher"
+        }
+      },
+      "required": ["id", "name", "username", "role"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student profile data",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Student ID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full student name"
+        },
+        "nis": {
+          "type": "string",
+          "description": "Nomor Induk Siswa"
+        },
+        "nisn": {
+          "type": "string",
+          "description": "Nomor Induk Siswa Nasional"
+        },
+        "kelas": {
+          "type": "string",
+          "description": "Class code"
+        },
+        "term": {
+          "type": "string",
+          "description": "Term / semester"
+        },
+        "parentName": {
+          "type": "string",
+          "description": "Parent or guardian name"
+        },
+        "parentPhone": {
+          "type": "string",
+          "description": "Parent WhatsApp phone number"
+        },
+        "username": {
+          "type": "string",
+          "description": "Login username"
+        }
+      },
+      "required": ["id", "name", "nis", "kelas", "parentPhone", "username"]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily worship, adab, and habit tracking log",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique log ID formatted as studentId_date"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to student ID"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date in YYYY-MM-DD format"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of last update"
+        },
+        "synced": {
+          "type": "boolean",
+          "description": "Sync state"
+        }
+      },
+      "required": ["id", "studentId", "date"]
+    },
+    "ExamRecord": {
+      "title": "ExamRecord",
+      "description": "Practical prayer and dzikir examination record",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "description": "Target student ID"
+        },
+        "evaluatorName": {
+          "type": "string",
+          "description": "Teacher evaluator name"
+        },
+        "evaluatedAt": {
+          "type": "string",
+          "description": "Evaluation ISO date"
+        },
+        "generalFeedback": {
+          "type": "string",
+          "description": "Evaluator notes"
+        }
+      },
+      "required": ["studentId", "evaluatorName", "evaluatedAt"]
+    },
+    "SchoolSetting": {
+      "title": "SchoolSetting",
+      "description": "Master school configuration and identity",
+      "type": "object",
+      "properties": {
+        "schoolName": {
+          "type": "string",
+          "description": "School name"
+        },
+        "semester": {
+          "type": "string",
+          "description": "Active semester"
+        },
+        "tahunPelajaran": {
+          "type": "string",
+          "description": "Academic year"
+        },
+        "principalName": {
+          "type": "string",
+          "description": "Headmaster name"
+        }
+      },
+      "required": ["schoolName", "semester", "tahunPelajaran"]
+    },
+    "BudayaAward": {
+      "title": "BudayaAward",
+      "description": "Student achievement or award record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Award ID"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Student ID"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of achievement"
+        },
+        "jenisLomba": {
+          "type": "string",
+          "description": "Competition or achievement category"
+        },
+        "juara": {
+          "type": "string",
+          "description": "Rank or champion status"
+        },
+        "tingkat": {
+          "type": "string",
+          "description": "Level of competition"
+        },
+        "deskripsiRaport": {
+          "type": "string",
+          "description": "Description printed in report card"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Creator name"
+        }
+      },
+      "required": ["id", "studentId", "date", "jenisLomba", "juara", "tingkat", "deskripsiRaport"]
+    },
+    "BudayaViolation": {
+      "title": "BudayaViolation",
+      "description": "School culture discipline violation record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Violation record ID"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Student ID"
+        },
+        "date": {
+          "type": "string",
+          "description": "Incident date"
+        },
+        "kode": {
+          "type": "string",
+          "description": "Violation code"
+        },
+        "deskripsi": {
+          "type": "string",
+          "description": "Violation description"
+        },
+        "tingkatan": {
+          "type": "string",
+          "description": "Severity level",
+          "enum": ["Ringan", "Sedang", "Berat"]
+        },
+        "kategoriLabel": {
+          "type": "string",
+          "description": "Category label for report card"
+        },
+        "jumlahKali": {
+          "type": "number",
+          "description": "Accumulated count"
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Creator username"
+        }
+      },
+      "required": ["id", "studentId", "date", "kode", "deskripsi", "tingkatan", "jumlahKali"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Student attendance record with biometric/barcode timestamps",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Record ID formatted as studentId_date"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Student ID"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date YYYY-MM-DD"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of update"
+        }
+      },
+      "required": ["id", "studentId", "date"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "School religious or academic agenda event",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Event ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Event title"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date YYYY-MM-DD"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Start time HH:MM"
+        },
+        "category": {
+          "type": "string",
+          "description": "Event category"
+        },
+        "location": {
+          "type": "string",
+          "description": "Location name"
+        },
+        "description": {
+          "type": "string",
+          "description": "Event detail"
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "Target participants"
+        }
+      },
+      "required": ["id", "title", "date", "startTime", "category", "location"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Push and in-app reminder notification",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Notification ID"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Optional target student ID"
+        },
+        "targetRole": {
+          "type": "string",
+          "description": "Role receiving notification",
+          "enum": ["admin", "guru", "murid", "all"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Notification headline"
+        },
+        "message": {
+          "type": "string",
+          "description": "Notification message"
+        },
+        "type": {
+          "type": "string",
+          "description": "Category type",
+          "enum": ["warning", "reminder", "verified", "info"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp"
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Read flag"
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Sender display name"
+        }
+      },
+      "required": ["id", "targetRole", "title", "message", "type", "createdAt", "read"]
+    },
+    "TestConnection": {
+      "title": "TestConnection",
+      "description": "Heartbeat and connection test record",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Status text"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Ping timestamp"
+        }
+      },
+      "required": ["status"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": "Admin",
+      "description": "Collection of verified administrators"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and credentials mapping"
+    },
+    "/homeroomTeachers/{teacherId}": {
+      "schema": "HomeroomTeacher",
+      "description": "Master database of homeroom teachers (wali kelas) per rombel"
+    },
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "Master database of student profiles"
+    },
+    "/dailyLogs/{logId}": {
+      "schema": "DailyLog",
+      "description": "Daily worship and adab checklists"
+    },
+    "/examRecords/{recordId}": {
+      "schema": "ExamRecord",
+      "description": "Practical prayer and dzikir exam scores"
+    },
+    "/settings/{settingId}": {
+      "schema": "SchoolSetting",
+      "description": "Global school settings and logos"
+    },
+    "/budayaAwards/{awardId}": {
+      "schema": "BudayaAward",
+      "description": "Student school culture awards and achievements"
+    },
+    "/budayaViolations/{violationId}": {
+      "schema": "BudayaViolation",
+      "description": "Disciplinary violations and penalty records"
+    },
+    "/attendanceRecords/{recordId}": {
+      "schema": "AttendanceRecord",
+      "description": "Daily student school and prayer attendance"
+    },
+    "/calendarEvents/{eventId}": {
+      "schema": "CalendarEvent",
+      "description": "Islamic calendar and school agenda items"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Notification and alert queue"
+    },
+    "/test/{testId}": {
+      "schema": "TestConnection",
+      "description": "Connection test document for health checks"
+    }
+  }
+}
