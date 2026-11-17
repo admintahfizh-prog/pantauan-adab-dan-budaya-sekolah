@@ -152,7 +152,7 @@ async function postJsonWithLww<T>(
       };
     }
 
-    if (parsed.noBackend && isSupabaseConfigured && directFallback) {
+    if (isSupabaseConfigured && directFallback) {
       const fbRes = await directFallback();
       if (fbRes.ok) {
         updateTransportOnSuccess('supabase-direct');
@@ -196,7 +196,7 @@ async function deleteViaApiWithFallback(
       updateTransportOnSuccess('api');
       return { ok: true };
     }
-    if (parsed.noBackend && isSupabaseConfigured && directFallback) {
+    if (isSupabaseConfigured && directFallback) {
       const ok = await directFallback();
       if (ok) {
         updateTransportOnSuccess('supabase-direct');
@@ -231,7 +231,7 @@ export async function fetchBootstrapFromPostgres(): Promise<PostgresBootstrapDat
       return parsed.json.data;
     }
 
-    if (parsed.noBackend && isSupabaseConfigured) {
+    if (isSupabaseConfigured) {
       const sbData = await supabaseDirect.fetchBootstrapFromSupabase();
       if (sbData) {
         updateTransportOnSuccess('supabase-direct');
@@ -282,7 +282,7 @@ export async function bulkSyncDailyLogsLww(logs: DailyLog[]): Promise<BulkSyncWr
       });
       const parsed = await parseApiJsonResponse(res);
       if (!parsed.ok) {
-        if (parsed.noBackend && isSupabaseConfigured) {
+        if (isSupabaseConfigured) {
           const fbRes = await supabaseDirect.bulkSyncDailyLogsToSupabase(logs);
           if (fbRes.ok) updateTransportOnSuccess('supabase-direct');
           else updateTransportOnFailure(false, fbRes.error || 'Gagal bulk sync log ke Supabase');
@@ -362,7 +362,7 @@ export async function bulkSyncStudentsLww(
       });
       const parsed = await parseApiJsonResponse(res);
       if (!parsed.ok) {
-        if (parsed.noBackend && isSupabaseConfigured) {
+        if (isSupabaseConfigured) {
           const fbRes = await supabaseDirect.bulkSyncStudentsToSupabase(students);
           if (fbRes.ok) updateTransportOnSuccess('supabase-direct');
           else updateTransportOnFailure(false, fbRes.error || 'Gagal bulk sync siswa ke Supabase');
@@ -445,7 +445,7 @@ export async function bulkSyncTeachersLww(
     });
     const parsed = await parseApiJsonResponse(res);
     if (!parsed.ok) {
-      if (parsed.noBackend && isSupabaseConfigured) {
+      if (isSupabaseConfigured) {
         const fbRes = await supabaseDirect.bulkSyncTeachersToSupabase(teachers);
         if (fbRes.ok) updateTransportOnSuccess('supabase-direct');
         else updateTransportOnFailure(false, fbRes.error || 'Gagal bulk sync wali kelas ke Supabase');
@@ -601,7 +601,7 @@ export async function resetOperationalPostgres(options: {
       updateTransportOnSuccess('api');
       return true;
     }
-    if (parsed.noBackend && isSupabaseConfigured) {
+    if (isSupabaseConfigured) {
       const ok = await supabaseDirect.resetOperationalInSupabase(options);
       if (ok) updateTransportOnSuccess('supabase-direct');
       return ok;
@@ -632,7 +632,7 @@ export async function resetAllMasterPostgres(options: {
       updateTransportOnSuccess('api');
       return { ok: true };
     }
-    if (parsed.noBackend && isSupabaseConfigured) {
+    if (isSupabaseConfigured) {
       const fbRes = await supabaseDirect.resetAllMasterInSupabase(options);
       if (fbRes.ok) updateTransportOnSuccess('supabase-direct');
       return fbRes;
@@ -708,7 +708,7 @@ export async function syncUsersLww(userAccounts: UserAccount[]): Promise<BulkSyn
       });
       const parsed = await parseApiJsonResponse(res);
       if (!parsed.ok) {
-        if (parsed.noBackend && isSupabaseConfigured) {
+        if (isSupabaseConfigured) {
           const fbRes = await supabaseDirect.bulkSyncUsersToSupabase(userAccounts);
           if (fbRes.ok) updateTransportOnSuccess('supabase-direct');
           else updateTransportOnFailure(false, fbRes.error || 'Gagal sync user ke Supabase');
