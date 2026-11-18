@@ -27,6 +27,7 @@ import {
   formatStudentCredentialWaMessage,
   getAppPortalUrl,
 } from '../utils/generateStudentCredentialPdf';
+import { ModalPortal } from './ModalPortal';
 
 interface StudentCredentialShareModalProps {
   isOpen: boolean;
@@ -219,6 +220,7 @@ export const StudentCredentialShareModal: React.FC<StudentCredentialShareModalPr
   const classOptions = Array.from(new Set(studentsList.map((s) => s.kelas))).sort();
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
       <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col my-auto max-h-[95vh] overflow-hidden">
         {/* Header Bar */}
@@ -639,5 +641,6 @@ export const StudentCredentialShareModal: React.FC<StudentCredentialShareModalPr
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 };

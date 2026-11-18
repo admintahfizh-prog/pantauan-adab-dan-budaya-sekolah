@@ -21,6 +21,7 @@ import {
 import QRCode from 'qrcode';
 import { UserAccount, UserRole } from '../types';
 import { ALL_CLASSES } from '../data/initialData';
+import { ModalPortal } from './ModalPortal';
 
 interface ShareAccountModalProps {
   isOpen: boolean;
@@ -183,6 +184,7 @@ export const ShareAccountModal: React.FC<ShareAccountModalProps> = ({
   if (!isOpen) return null;
 
   return (
+    <ModalPortal>
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in duration-200">
         
@@ -675,5 +677,6 @@ export const ShareAccountModal: React.FC<ShareAccountModalProps> = ({
         </div>
       )}
     </div>
+    </ModalPortal>
   );
 };

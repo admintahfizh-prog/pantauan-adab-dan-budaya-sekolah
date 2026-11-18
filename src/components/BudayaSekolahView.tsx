@@ -58,6 +58,7 @@ import {
 } from '../utils/printAndPdf';
 import { BukuBudayaFlipbook } from './BukuBudayaFlipbook';
 import { F4PrintPreviewModal } from './F4PrintPreviewModal';
+import { ModalPortal } from './ModalPortal';
 
 function accumulateViolationsByCode(
   records: BudayaViolationRecord[],
@@ -4249,6 +4250,7 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
           MODAL POP-UP INPUT PELANGGARAN SISWA (KONSEP INPUT HAFALAN APLIKASI TAHFIZH)
           ===================================================================== */}
       {isViolationInputModalOpen && (
+        <ModalPortal>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-3 sm:p-5 no-print overflow-y-auto"
           onClick={() => setIsViolationInputModalOpen(false)}
@@ -4835,14 +4837,16 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* =====================================================================
           MODAL PREVIEW SERTIFIKAT / PIAGAM PENGHARGAAN
           ===================================================================== */}
       {previewCertificate && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 no-print"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 no-print overflow-y-auto"
           onClick={() => setPreviewCertificate(null)}
         >
           <div
@@ -4893,6 +4897,7 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Visual F4 Print Preview Modal for Raport Budaya Sekolah */}

@@ -26,6 +26,7 @@ import { useApp } from '../context/AppContext';
 import { ALL_CLASSES, normalizeClassName, QURAN_SURAHS } from '../data/initialData';
 import { DailyLog, PrayerMode, UserRole } from '../types';
 import { EmptyStudentState } from './EmptyStudentState';
+import { ModalPortal } from './ModalPortal';
 const proofTilawahImg = '/assets/images/adab_proof_tilawah_home_1790646102822.jpg';
 const proofAdabHomeImg = '/assets/images/adab_proof_helping_parents_1790646118348.jpg';
 
@@ -890,9 +891,12 @@ export const DailyChecklistView: React.FC = () => {
                 }
                 className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
               >
-                {QURAN_SURAHS.map((s) => (
+                {log.tilawah.surah && !QURAN_SURAHS.includes(log.tilawah.surah) && (
+                  <option value={log.tilawah.surah}>{log.tilawah.surah}</option>
+                )}
+                {QURAN_SURAHS.map((s, idx) => (
                   <option key={s} value={s}>
-                    {s}
+                    {idx + 1}. {s}
                   </option>
                 ))}
               </select>
@@ -1741,41 +1745,43 @@ export const DailyChecklistView: React.FC = () => {
 
       {/* Photo Lightbox Modal */}
       {previewPhotoUrl && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setPreviewPhotoUrl(null)}
-        >
+        <ModalPortal>
           <div
-            className="max-w-2xl w-full rounded-xl bg-white dark:bg-slate-900 p-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 overflow-y-auto"
+            onClick={() => setPreviewPhotoUrl(null)}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Bukti Foto Tugas Adab · {activeStudent.name} ({selectedDate})
-                </h3>
-                <p className="text-xs text-slate-500">{log.tugasAdab.judulTugas}</p>
+            <div
+              className="max-w-2xl w-full rounded-xl bg-white dark:bg-slate-900 p-4 shadow-2xl my-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Bukti Foto Tugas Adab · {activeStudent.name} ({selectedDate})
+                  </h3>
+                  <p className="text-xs text-slate-500">{log.tugasAdab.judulTugas}</p>
+                </div>
+                <button
+                  onClick={() => setPreviewPhotoUrl(null)}
+                  className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                onClick={() => setPreviewPhotoUrl(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="mt-3 rounded-lg overflow-hidden bg-slate-950 max-h-[70vh] flex items-center justify-center">
+                <img
+                  src={previewPhotoUrl}
+                  alt="Bukti Tugas Adab"
+                  referrerPolicy="no-referrer"
+                  className="max-h-[68vh] w-auto object-contain"
+                />
+              </div>
+              <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">
+                {log.tugasAdab.deskripsi}
+              </p>
             </div>
-            <div className="mt-3 rounded-lg overflow-hidden bg-slate-950 max-h-[70vh] flex items-center justify-center">
-              <img
-                src={previewPhotoUrl}
-                alt="Bukti Tugas Adab"
-                referrerPolicy="no-referrer"
-                className="max-h-[68vh] w-auto object-contain"
-              />
-            </div>
-            <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">
-              {log.tugasAdab.deskripsi}
-            </p>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </div>
   );
