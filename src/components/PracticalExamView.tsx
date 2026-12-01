@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Edit3, Printer, Save } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Edit3, FileSpreadsheet, Printer, Save } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ALL_CLASSES, normalizeClassName } from '../data/initialData';
 import { ExamIndicator, UserRole } from '../types';
 import { EmptyStudentState } from './EmptyStudentState';
+import { LegerPraktikIbadahView } from './LegerPraktikIbadahView';
+import { getPraktikIbadahGrade } from '../utils/legerHelpers';
 
 export const PracticalExamView: React.FC = () => {
   const {
@@ -24,6 +26,7 @@ export const PracticalExamView: React.FC = () => {
   const [isEditing, setIsEditing] = useState<boolean>(
     currentUser?.role === UserRole.GURU || currentUser?.role === UserRole.ADMIN
   );
+  const [examSubView, setExamSubView] = useState<'EXAM_DETAIL' | 'LEGER_PRAKTIK'>('EXAM_DETAIL');
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
   if (!activeStudent) {
@@ -57,12 +60,11 @@ export const PracticalExamView: React.FC = () => {
     dzikirItems.reduce((acc, i) => acc + i.score, 0) / (dzikirItems.length || 1)
   );
   const totalAvg = Math.round((avgSholat + avgDzikir) / 2);
-  const overallPredicate = totalAvg >= 85 ? 'A' : totalAvg >= 75 ? 'B' : 'C';
+  const overallPredicate = getPraktikIbadahGrade(totalAvg);
 
   const handleScoreChange = (indicatorId: string, newScoreRaw: number) => {
     const score = Math.max(0, Math.min(100, newScoreRaw));
-    const predicate: ExamIndicator['predicate'] =
-      score >= 85 ? 'A' : score >= 75 ? 'B' : 'C';
+    const predicate: ExamIndicator['predicate'] = getPraktikIbadahGrade(score);
 
     const nextIndicators = examRecord.indicators.map((item) =>
       item.id === indicatorId ? { ...item, score, predicate } : item
@@ -93,6 +95,44 @@ export const PracticalExamView: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {currentUser?.role !== UserRole.MURID && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 no-print shadow-2xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setExamSubView('EXAM_DETAIL')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                examSubView === 'EXAM_DETAIL'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Penilaian Indikator Per Siswa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setExamSubView('LEGER_PRAKTIK')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                examSubView === 'LEGER_PRAKTIK'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Leger Praktik Ibadah (Input Massal / Copy-Paste)</span>
+            </button>
+          </div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 px-2">
+            Skala: 86–100 (A) · 76–85 (B) · 60–75 (C) · 0–59 (D)
+          </span>
+        </div>
+      )}
+
+      {currentUser?.role !== UserRole.MURID && examSubView === 'LEGER_PRAKTIK' ? (
+        <LegerPraktikIbadahView initialClass={examClassFilter} />
+      ) : (
+        <>
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5 no-print">
         <div>
@@ -197,7 +237,7 @@ export const PracticalExamView: React.FC = () => {
               {avgSholat}/100
             </span>
             <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-              Predikat {avgSholat >= 85 ? 'A' : avgSholat >= 75 ? 'B' : 'C'}
+              Predikat {getPraktikIbadahGrade(avgSholat)}
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -214,7 +254,7 @@ export const PracticalExamView: React.FC = () => {
               {avgDzikir}/100
             </span>
             <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-              Predikat {avgDzikir >= 85 ? 'A' : avgDzikir >= 75 ? 'B' : 'C'}
+              Predikat {getPraktikIbadahGrade(avgDzikir)}
             </span>
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -352,7 +392,7 @@ export const PracticalExamView: React.FC = () => {
                     </div>
                     <input
                       type="range"
-                      min={60}
+                      min={0}
                       max={100}
                       value={ind.score}
                       onChange={(e) => handleScoreChange(ind.id, Number(e.target.value))}
@@ -400,6 +440,8 @@ export const PracticalExamView: React.FC = () => {
           </p>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

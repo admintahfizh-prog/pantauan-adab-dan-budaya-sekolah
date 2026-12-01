@@ -1711,7 +1711,7 @@ export const INITIAL_EXAM_RECORDS: StudentExamRecord[] = INITIAL_STUDENTS.map((s
   evaluatedAt: getPastIsoDate(3),
   indicators: DEFAULT_EXAM_INDICATORS.map((item, iIdx) => {
     const baseScore = Math.max(78, Math.min(99, item.score - idx * 2 + ((iIdx % 3) - 1)));
-    const predicate = baseScore >= 85 ? 'A' : baseScore >= 75 ? 'B' : 'C';
+    const predicate = baseScore >= 86 ? 'A' : baseScore >= 76 ? 'B' : baseScore >= 60 ? 'C' : 'D';
     return {
       ...item,
       score: baseScore,

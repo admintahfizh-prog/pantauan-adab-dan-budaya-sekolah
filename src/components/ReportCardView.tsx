@@ -6,6 +6,7 @@ import {
   Download,
   Edit3,
   FileDown,
+  FileSpreadsheet,
   Filter,
   ImagePlus,
   MessageCircle,
@@ -25,6 +26,13 @@ import {
   PraktikIbadahReportItem,
   UserRole,
 } from '../types';
+import { LegerAdabView } from './LegerAdabView';
+import { LegerPraktikIbadahView } from './LegerPraktikIbadahView';
+import {
+  getAdabDescription,
+  getPraktikIbadahGrade,
+  parsePraktikAngkaInput,
+} from '../utils/legerHelpers';
 import {
   exportReportElementToPdf,
   printReportElementOnly,
@@ -70,9 +78,7 @@ function formatIsoToIndonesianPlaceDate(isoDate: string, currentPlaceDate: strin
 }
 
 function scoreToLetterGrade(score: number): string {
-  if (score >= 85) return 'A';
-  if (score >= 75) return 'B';
-  return 'C';
+  return getPraktikIbadahGrade(score);
 }
 
 export function normalizeIndonesianWaNumber(rawPhone: string): string {
@@ -173,6 +179,9 @@ export const ReportCardView: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState<boolean>(false);
   const [isF4PrintPreviewOpen, setIsF4PrintPreviewOpen] = useState(false);
+  const [reportSubView, setReportSubView] = useState<
+    'RAPORT' | 'LEGER_ADAB' | 'LEGER_PRAKTIK'
+  >('RAPORT');
 
   if (!activeStudent) {
     return (
@@ -281,10 +290,17 @@ export const ReportCardView: React.FC = () => {
       },
     };
 
-    basePraktik[key] = {
-      ...basePraktik[key],
-      [field]: value,
-    };
+    if (field === 'angka') {
+      const parsed = parsePraktikAngkaInput(value);
+      basePraktik[key] = parsed.valid
+        ? { angka: parsed.angka, huruf: parsed.huruf }
+        : { ...basePraktik[key], angka: value };
+    } else {
+      basePraktik[key] = {
+        ...basePraktik[key],
+        huruf: value.toUpperCase(),
+      };
+    }
 
     updateReportOverride({
       studentId: activeStudent.id,
@@ -695,6 +711,74 @@ export const ReportCardView: React.FC = () => {
 
   return (
     <div className="space-y-6 relative">
+      {/* Sub-View Switcher Tabs (Raport A4 | Leger Raport Adab 7 Poin | Leger Praktik Ibadah) */}
+      {!isStudentRole && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 no-print shadow-2xs">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setReportSubView('RAPORT')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                reportSubView === 'RAPORT'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>Raport Adab Siswa (A4)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReportSubView('LEGER_ADAB')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                reportSubView === 'LEGER_ADAB'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Leger Raport Adab (7 Poin)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setReportSubView('LEGER_PRAKTIK')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                reportSubView === 'LEGER_PRAKTIK'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <span>Leger Praktik Ibadah</span>
+            </button>
+          </div>
+
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 px-2">
+            Semua nilai pada Leger tersinkron otomatis ke hasil akhir Raport &amp; Supabase
+          </span>
+        </div>
+      )}
+
+      {!isStudentRole && reportSubView === 'LEGER_ADAB' ? (
+        <LegerAdabView
+          initialClass={classFilter !== 'ALL' ? classFilter : activeStudent.kelas}
+          onOpenStudentReport={(sid) => {
+            setSelectedStudentId(sid);
+            setReportSubView('RAPORT');
+          }}
+        />
+      ) : !isStudentRole && reportSubView === 'LEGER_PRAKTIK' ? (
+        <LegerPraktikIbadahView
+          initialClass={classFilter !== 'ALL' ? classFilter : activeStudent.kelas}
+          onOpenStudentReport={(sid) => {
+            setSelectedStudentId(sid);
+            setReportSubView('RAPORT');
+          }}
+        />
+      ) : (
+        <>
       {/* Action Toolbar with Top-Right 'Cetak PDF' & 'Kirim WA ke Orang Tua' (Hidden when printing via .no-print) */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5 no-print">
         <div>
@@ -1533,6 +1617,30 @@ export const ReportCardView: React.FC = () => {
       {/* Optional Interactive Editor Panel (Hidden when printing & hidden for Murid) */}
       {!isStudentRole && showEditorPanel && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-6 no-print">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 px-4 py-2.5 text-xs">
+            <span className="font-semibold text-sky-900 dark:text-sky-200">
+              Ingin input atau <strong>paste langsung 1 kelas sekaligus</strong> dari Excel tanpa edit per siswa?
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setReportSubView('LEGER_ADAB')}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Paste 1 Kelas: Leger Adab (7 Poin)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setReportSubView('LEGER_PRAKTIK')}
+                className="inline-flex items-center gap-1 rounded-lg bg-sky-600 hover:bg-sky-700 px-3 py-1.5 text-xs font-extrabold text-white cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Paste 1 Kelas: Leger Praktik Ibadah</span>
+              </button>
+            </div>
+          </div>
+
           {/* Part A: 7 Adab Rows Editor */}
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
@@ -1583,9 +1691,14 @@ export const ReportCardView: React.FC = () => {
                   <div className="md:col-span-2">
                     <select
                       value={r.nilai}
-                      onChange={(e) =>
-                        handleUpdateRow(r.key, e.target.value as AdabGrade, r.deskripsi)
-                      }
+                      onChange={(e) => {
+                        const nextNilai = e.target.value as AdabGrade;
+                        handleUpdateRow(
+                          r.key,
+                          nextNilai,
+                          getAdabDescription(r.key, nextNilai) || r.deskripsi
+                        );
+                      }}
                       className="w-full rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono font-bold text-slate-900 dark:text-white"
                     >
                       <option value="A">Nilai A</option>
@@ -2134,6 +2247,8 @@ export const ReportCardView: React.FC = () => {
           }
         }}
       />
+        </>
+      )}
     </div>
   );
 };

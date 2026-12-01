@@ -140,7 +140,7 @@ export interface ExamIndicator {
   latin: string;
   translation: string;
   score: number; // 0 - 100
-  predicate: 'A' | 'B' | 'C';
+  predicate: 'A' | 'B' | 'C' | 'D';
   note: string;
 }
 

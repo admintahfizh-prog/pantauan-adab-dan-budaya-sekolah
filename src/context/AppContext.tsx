@@ -207,6 +207,7 @@ interface AppContextType {
   updateSchoolSettings: (settings: SchoolSettings) => void;
   reportOverrides: Record<string, StudentReportOverride>;
   updateReportOverride: (override: StudentReportOverride) => void;
+  bulkUpdateReportOverrides: (overrides: StudentReportOverride[]) => void;
   computeStudentReportRows: (studentId: string) => AdabReportRow[];
   calendarEvents: CalendarEvent[];
   addCalendarEvent: (evt: Omit<CalendarEvent, 'id'>) => void;
@@ -5204,6 +5205,85 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const bulkUpdateReportOverrides = (overrides: StudentReportOverride[]) => {
+    if (!overrides || overrides.length === 0) return;
+    markMutation();
+    const stampedList: StudentReportOverride[] = overrides.map((ov) => stampUpdatedAt(ov));
+    setReportOverrides((prev) => {
+      const next = { ...prev };
+      for (const stamped of stampedList) {
+        next[stamped.studentId] = stamped;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEYS.OVERRIDES, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+
+    const ids = stampedList.map((ov) => ov.studentId);
+    queuePendingUpsert('reportOverrides', ids);
+
+    if (isOnline) {
+      const CHUNK_SIZE = 10;
+      (async () => {
+        try {
+          const syncedIds: string[] = [];
+          const resolvedOverrides: StudentReportOverride[] = [];
+          let lastErr: string | undefined;
+
+          for (let i = 0; i < stampedList.length; i += CHUNK_SIZE) {
+            const chunk = stampedList.slice(i, i + CHUNK_SIZE);
+            const results = await Promise.all(
+              chunk.map(async (ov) => ({
+                ov,
+                res: await syncReportOverrideLww(ov.studentId, ov),
+              }))
+            );
+            for (const { ov, res } of results) {
+              if (res.ok) {
+                syncedIds.push(ov.studentId);
+                if (res.conflictResolved && res.resolvedRecord) {
+                  resolvedOverrides.push(res.resolvedRecord);
+                }
+              } else {
+                lastErr = res.error || getLastSyncTransportState().lastError || undefined;
+              }
+            }
+          }
+
+          if (syncedIds.length > 0) {
+            clearPendingUpsert('reportOverrides', syncedIds);
+          }
+          if (resolvedOverrides.length > 0) {
+            setReportOverrides((prev) => {
+              const next = { ...prev };
+              for (const winOv of resolvedOverrides) {
+                next[winOv.studentId] = winOv;
+              }
+              try {
+                localStorage.setItem(STORAGE_KEYS.OVERRIDES, JSON.stringify(next));
+              } catch {}
+              return next;
+            });
+            handleServerLwwConflict('Leger Raport & Ibadah');
+          }
+
+          if (syncedIds.length === stampedList.length) {
+            recordSyncOutcome(
+              true,
+              undefined,
+              `${syncedIds.length} data Leger tersinkron ke Supabase`
+            );
+          } else {
+            recordSyncOutcome(false, lastErr);
+          }
+        } catch (err) {
+          recordSyncOutcome(false, err instanceof Error ? err.message : String(err));
+        }
+      })();
+    }
+  };
+
   const computeGradeFromCount = (count: number): AdabGrade => {
     if (count >= 20) return 'A';
     if (count >= 15) return 'B';
@@ -7132,6 +7212,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateSchoolSettings,
         reportOverrides,
         updateReportOverride,
+        bulkUpdateReportOverrides,
         computeStudentReportRows,
         calendarEvents,
         addCalendarEvent,
