@@ -9,90 +9,209 @@ service cloud.firestore {
 
     // Hardened Helper Functions
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidReportOverride(data) {
+      return data is map
+        && data.keys().hasAll(['studentId'])
+        && isStr(data.studentId, 128);
+    }
+
+    function isValidStudent(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'name', 'kelas'])
+        && isStr(data.id, 128)
+        && isStr(data.name, 200)
+        && isStr(data.kelas, 64);
+    }
+
+    function isValidTeacher(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'name', 'kelas', 'username'])
+        && isStr(data.id, 128)
+        && isStr(data.name, 200)
+        && isStr(data.kelas, 64)
+        && isStr(data.username, 128);
+    }
+
+    function isValidUser(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'name', 'username', 'role'])
+        && isStr(data.id, 128)
+        && isStr(data.name, 200)
+        && isStr(data.username, 128)
+        && isStr(data.role, 32);
+    }
+
+    function isValidDailyLog(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'studentId', 'date'])
+        && isStr(data.id, 128)
+        && isStr(data.studentId, 128)
+        && isStr(data.date, 32);
+    }
+
+    function isValidExamRecord(data) {
+      return data is map
+        && data.keys().hasAll(['studentId', 'evaluatorName', 'evaluatedAt'])
+        && isStr(data.studentId, 128)
+        && isStr(data.evaluatorName, 200)
+        && isStr(data.evaluatedAt, 64);
+    }
+
+    function isValidSettings(data) {
+      return data is map
+        && data.keys().hasAll(['schoolName', 'semester', 'tahunPelajaran'])
+        && isStr(data.schoolName, 240)
+        && isStr(data.semester, 64)
+        && isStr(data.tahunPelajaran, 64);
+    }
+
+    function isValidAward(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'studentId', 'date', 'jenisLomba'])
+        && isStr(data.id, 128)
+        && isStr(data.studentId, 128)
+        && isStr(data.date, 32)
+        && isStr(data.jenisLomba, 300);
+    }
+
+    function isValidViolation(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'studentId', 'date', 'kode'])
+        && isStr(data.id, 128)
+        && isStr(data.studentId, 128)
+        && isStr(data.date, 32)
+        && isStr(data.kode, 64);
+    }
+
+    function isValidAttendance(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'studentId', 'date'])
+        && isStr(data.id, 128)
+        && isStr(data.studentId, 128)
+        && isStr(data.date, 32);
+    }
+
+    function isValidCalendarEvent(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'title', 'date'])
+        && isStr(data.id, 128)
+        && isStr(data.title, 300)
+        && isStr(data.date, 32);
     }
 
     // Test connection doc for initial boot verification & heartbeat
     match /test/{testId} {
-      allow get, write: if isValidId(testId);
+      allow get, delete: if isValidId(testId);
+      allow create, update: if isValidId(testId);
       allow list: if true;
     }
 
     // Admins collection
     match /admins/{adminId} {
-      allow get, write: if isValidId(adminId);
+      allow get, delete: if isValidId(adminId);
+      allow create, update: if isValidId(adminId);
       allow list: if true;
     }
 
     // Users collection
     match /users/{userId} {
-      allow get, write: if isValidId(userId);
+      allow get, delete: if isValidId(userId);
+      allow create, update: if isValidId(userId) && isValidUser(incoming());
       allow list: if true;
     }
 
     // Homeroom Teachers collection - master data wali kelas (7A-9E)
     match /homeroomTeachers/{teacherId} {
-      allow get, write: if isValidId(teacherId);
+      allow get, delete: if isValidId(teacherId);
+      allow create, update: if isValidId(teacherId) && isValidTeacher(incoming());
       allow list: if true;
     }
 
     // Students collection - master data siswa SMP Islam Al Azhar 21
     match /students/{studentId} {
-      allow get, write: if isValidId(studentId);
+      allow get, delete: if isValidId(studentId);
+      allow create, update: if isValidId(studentId) && isValidStudent(incoming());
       allow list: if true;
     }
 
     // Daily Logs collection - checklist amalan ibadah harian & adab
     match /dailyLogs/{logId} {
-      allow get, write: if isValidId(logId);
+      allow get, delete: if isValidId(logId);
+      allow create, update: if isValidId(logId) && isValidDailyLog(incoming());
       allow list: if true;
     }
 
     // Exam Records collection - ujian praktik sholat & dzikir
     match /examRecords/{recordId} {
-      allow get, write: if isValidId(recordId);
+      allow get, delete: if isValidId(recordId);
+      allow create, update: if isValidId(recordId) && isValidExamRecord(incoming());
       allow list: if true;
     }
 
     // Settings collection - profil sekolah & konfigurasi raport
     match /settings/{settingId} {
-      allow get, write: if isValidId(settingId);
+      allow get, delete: if isValidId(settingId);
+      allow create, update: if isValidId(settingId) && isValidSettings(incoming());
       allow list: if true;
     }
 
     // Budaya Awards collection - penghargaan & prestasi siswa
     match /budayaAwards/{awardId} {
-      allow get, write: if isValidId(awardId);
+      allow get, delete: if isValidId(awardId);
+      allow create, update: if isValidId(awardId) && isValidAward(incoming());
       allow list: if true;
     }
 
     // Budaya Violations collection - catatan kedisiplinan siswa
     match /budayaViolations/{violationId} {
-      allow get, write: if isValidId(violationId);
+      allow get, delete: if isValidId(violationId);
+      allow create, update: if isValidId(violationId) && isValidViolation(incoming());
       allow list: if true;
     }
 
     // Attendance Records collection - absensi kehadiran & sholat
     match /attendanceRecords/{recordId} {
-      allow get, write: if isValidId(recordId);
+      allow get, delete: if isValidId(recordId);
+      allow create, update: if isValidId(recordId) && isValidAttendance(incoming());
       allow list: if true;
     }
 
     // WhatsApp Attendance notification logs
     match /waAttendanceLogs/{logId} {
-      allow get, write: if isValidId(logId);
+      allow get, delete: if isValidId(logId);
+      allow create, update: if isValidId(logId);
       allow list: if true;
     }
 
     // Calendar Events collection - agenda kegiatan sekolah
     match /calendarEvents/{eventId} {
-      allow get, write: if isValidId(eventId);
+      allow get, delete: if isValidId(eventId);
+      allow create, update: if isValidId(eventId) && isValidCalendarEvent(incoming());
       allow list: if true;
     }
 
     // Notifications collection - notifikasi sistem
     match /notifications/{notificationId} {
-      allow get, write: if isValidId(notificationId);
+      allow get, delete: if isValidId(notificationId);
+      allow create, update: if isValidId(notificationId);
+      allow list: if true;
+    }
+
+    // Report Overrides collection - nilai Leger Adab, Leger Praktik Ibadah, & Tahfizh
+    match /reportOverrides/{overrideId} {
+      allow get, delete: if isValidId(overrideId);
+      allow create, update: if isValidId(overrideId) && isValidReportOverride(incoming());
       allow list: if true;
     }
   }

@@ -756,7 +756,7 @@ export const ReportCardView: React.FC = () => {
           </div>
 
           <span className="text-[11px] text-slate-500 dark:text-slate-400 px-2">
-            Semua nilai pada Leger tersinkron otomatis ke hasil akhir Raport &amp; Supabase
+            Semua nilai pada Leger tersinkron otomatis ke hasil akhir Raport &amp; Firebase Firestore
           </span>
         </div>
       )}

@@ -534,23 +534,25 @@ const MainShell: React.FC = () => {
               } catch {}
             }}
             className={`inline-flex items-center justify-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-xl border text-xs font-bold cursor-pointer shrink-0 transition-colors ${
-              firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+              firebaseSyncStatus === 'error'
                 ? 'border-rose-300 dark:border-rose-800 bg-rose-50/90 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40'
                 : firebaseSyncStatus === 'syncing' || pendingSyncCount > 0
                 ? 'border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100'
-                : firebaseSyncStatus === 'offline' || !isOnline
+                : firebaseSyncStatus === 'offline' || syncTransportMode === 'offline' || !isOnline
                 ? 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                 : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
             }`}
             title={
-              firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
-                ? `Sinkronisasi Supabase Bermasalah (${pendingSyncCount} antrean). ${lastSyncError || 'Klik untuk periksa status.'}`
-                : `Supabase Cloud Terhubung (${students.length} Siswa, ${accounts.length} Akun · mode: ${syncTransportMode}). Terakhir disinkronkan: ${lastSyncTime || 'Otomatis'}. Klik untuk manajemen database.`
+              firebaseSyncStatus === 'error'
+                ? `Sinkronisasi Firebase Firestore Bermasalah (${pendingSyncCount} antrean). ${lastSyncError || 'Klik untuk periksa status.'}`
+                : syncTransportMode === 'offline' || !isOnline
+                ? `Perangkat Offline (${pendingSyncCount} antrean lokal). Klik untuk periksa status Firebase Firestore.`
+                : `Firebase Cloud Firestore Terhubung (${students.length} Siswa, ${accounts.length} Akun). Terakhir disinkronkan: ${lastSyncTime || 'Otomatis'}. Klik untuk manajemen database.`
             }
           >
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
-                firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+                firebaseSyncStatus === 'error'
                   ? 'bg-rose-500 animate-ping'
                   : firebaseSyncStatus === 'syncing' || pendingSyncCount > 0
                   ? 'bg-amber-500 animate-pulse'
@@ -561,7 +563,7 @@ const MainShell: React.FC = () => {
             />
             <Database
               className={`w-3.5 h-3.5 shrink-0 ${
-                firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+                firebaseSyncStatus === 'error'
                   ? 'text-rose-600 dark:text-rose-400'
                   : firebaseSyncStatus === 'syncing' || pendingSyncCount > 0
                   ? 'text-amber-600 dark:text-amber-400'
@@ -571,13 +573,15 @@ const MainShell: React.FC = () => {
               }`}
             />
             <span className="hidden 2xl:inline text-[11px]">
-              {firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+              {firebaseSyncStatus === 'error'
                 ? `Belum Tersinkron${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`
+                : firebaseSyncStatus === 'offline' || syncTransportMode === 'offline' || !isOnline
+                ? `Offline${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`
                 : firebaseSyncStatus === 'syncing'
                 ? 'Sinkron...'
                 : pendingSyncCount > 0
                 ? `Antrean (${pendingSyncCount})`
-                : `Supabase (${students.length})`}
+                : `Firebase (${students.length})`}
             </span>
           </button>
 

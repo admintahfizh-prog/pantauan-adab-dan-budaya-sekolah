@@ -253,7 +253,7 @@ export const LegerAdabView: React.FC<LegerAdabViewProps> = ({
         ? ' (cocok otomatis berdasar Nama/NIS)'
         : '';
       showToast(
-        `Berhasil paste 1 kelas: ${updatedCells} nilai untuk ${batchOverrides.length} siswa kelas ${selectedClass}${matchInfo} & tersinkron ke Raport + Supabase.`
+        `Berhasil paste 1 kelas: ${updatedCells} nilai untuk ${batchOverrides.length} siswa kelas ${selectedClass}${matchInfo} & tersinkron ke Raport + Firebase Firestore.`
       );
     } else {
       showToast('Tidak ada angka/predikat valid yang ditemukan pada data tempelan.');
@@ -407,7 +407,7 @@ export const LegerAdabView: React.FC<LegerAdabViewProps> = ({
     });
     bulkUpdateReportOverrides(batch);
     showToast(
-      `${batch.length} siswa kelas ${selectedClass} disinkronkan penuh (Total, Nilai A/B/C, & Deskripsi) ke hasil akhir Raport Adab & Supabase.`
+      `${batch.length} siswa kelas ${selectedClass} disinkronkan penuh (Total, Nilai A/B/C, & Deskripsi) ke hasil akhir Raport Adab & Firebase Firestore.`
     );
   };
 

@@ -390,16 +390,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 </svg>
                 <span>Masuk Akun Google (Auth)</span>
                 <span className="ml-auto text-[9px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.5 rounded-full">
-                  Supabase Aktif
+                  Firebase Aktif
                 </span>
               </button>
 
-              {/* Status Sinkronisasi Multi-Device Cloud Supabase */}
+              {/* Status Sinkronisasi Multi-Device Cloud Firebase Firestore */}
               <div className="flex items-center justify-between px-3 py-2 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/90 dark:border-slate-700/80 text-[11px]">
                 <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                   <span className="font-semibold truncate max-w-[190px]">
-                    Supabase: {accounts.length} Akun · {students.length} Siswa
+                    Firebase: {accounts.length} Akun · {students.length} Siswa
                   </span>
                 </div>
                 <button
@@ -422,7 +422,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   }}
                   disabled={isPullingCloud}
                   className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer disabled:opacity-50 shrink-0"
-                  title="Perbarui data terbaru dari Cloud Supabase"
+                  title="Perbarui data terbaru dari Cloud Firebase Firestore"
                 >
                   <RefreshCw className={`w-3 h-3 ${isPullingCloud ? 'animate-spin' : ''}`} />
                   <span>{isPullingCloud ? 'Menarik...' : 'Sinkronkan Data'}</span>

@@ -41,10 +41,12 @@ import {
 } from '../data/initialData';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import {
+  auth,
   loginWithGoogle as firebaseLoginWithGoogle,
   logoutFirebase as firebaseLogout,
 } from '../firebase';
-import { User as FirebaseUser } from 'firebase/auth';
+import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import firebaseConfig from '../../firebase-applet-config.json';
 import {
   PostgresBootstrapData,
   SyncTransportMode,
@@ -1368,7 +1370,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     countPendingSyncRegistry(pendingSyncsRef.current)
   );
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
-  const firebaseDatabaseId = 'Supabase Cloud (zuevvzjpalncxsabsrvs)';
+  const firebaseDatabaseId =
+    firebaseConfig.firestoreDatabaseId ||
+    'ai-studio-pantauanadabibad-86fab5d8-9ae3-4258-9dbe-40042ba9fb19';
   const lastMutationAtRef = useRef<number>(0);
   const isPullingRef = useRef<boolean>(false);
   const isFlushingPendingRef = useRef<boolean>(false);
@@ -1514,7 +1518,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const msg =
         explicitError ||
         transport.lastError ||
-        'Gagal menyinkronkan data ke Supabase / Server API.';
+        'Gagal menyinkronkan data ke Cloud Firebase Firestore.';
       setFirebaseSyncStatus(isOnline ? 'error' : 'offline');
       setLastSyncError(msg);
     }
@@ -1528,7 +1532,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       hour: '2-digit',
       minute: '2-digit',
     });
-    setLastSyncTime(`Konflik ${entityLabel} diselesaikan (LWW Supabase) · ${timeStr} WIB`);
+    setLastSyncTime(`Konflik ${entityLabel} diselesaikan (LWW Firebase) · ${timeStr} WIB`);
     const now = Date.now();
     if (now - lastConflictNotifAtRef.current > 4000) {
       lastConflictNotifAtRef.current = now;
@@ -1538,11 +1542,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         title: `Sinkronisasi LWW: ${entityLabel} Diperbarui`,
         message:
           detailMessage ||
-          `Terdeteksi perubahan bersamaan pada ${entityLabel}. Versi dengan timestamp terbaru di Supabase diprioritaskan (Last-Write-Wins) agar seluruh perangkat konsisten.`,
+          `Terdeteksi perubahan bersamaan pada ${entityLabel}. Versi dengan timestamp terbaru di Firebase Firestore diprioritaskan (Last-Write-Wins) agar seluruh perangkat konsisten.`,
         type: 'info',
         createdAt: `Baru saja · ${timeStr} WIB`,
         read: false,
-        senderName: 'Sistem Resolusi Konflik Supabase (LWW)',
+        senderName: 'Sistem Resolusi Konflik Firebase Firestore (LWW)',
       };
       setNotifications((prev) => [conflictNotif, ...prev.slice(0, 49)]);
     }
@@ -1730,7 +1734,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [driveSyncRecords]);
 
-  // Initial master data will be hydrated authoritatively from Supabase via /api/bootstrap
+  // Initial master data will be hydrated authoritatively from Cloud Firebase Firestore
 
   // Real-time cross-tab synchronization via BroadcastChannel
   useEffect(() => {
@@ -1870,7 +1874,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [isOnline]);
 
-  // Terapkan snapshot otoritatif dari Supabase (/api/bootstrap) dengan resolusi konflik Last-Write-Wins (LWW)
+  // Terapkan snapshot otoritatif dari Cloud Firebase Firestore dengan resolusi konflik Last-Write-Wins (LWW)
   const applyServerSnapshot = (
     pgData: PostgresBootstrapData,
     snapshotStartedAtMs: number = Date.now()
@@ -2029,12 +2033,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...w,
         kelas: normalizeClassName(w.kelas),
       }));
+    const hasCloudTeachers =
+      serverHomerooms.length > 0 || Boolean(pgData.homeroomTeachersInitialized);
     setHomeroomTeachers((prevHomerooms) => {
       const baseLocal = fullResetAdvanced
         ? filterByResetEpoch(prevHomerooms, serverFullResetEpoch)
         : prevHomerooms;
+      const localActive = baseLocal.filter((w) => !pendingTeacherDelSet.has(w.id));
+      if (!hasCloudTeachers && localActive.length > 0) {
+        queuePendingUpsert(
+          'homeroomTeachers',
+          localActive.map((w) => w.id)
+        );
+        return localActive;
+      }
       const { merged } = mergeArraysWithLww({
-        localItems: baseLocal.filter((w) => !pendingTeacherDelSet.has(w.id)),
+        localItems: localActive,
         serverItems: serverHomerooms,
         getId: (w) => w.id,
         snapshotStartedAtMs,
@@ -2131,7 +2145,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (lwwSupabaseWins > 0) {
       handleServerLwwConflict(
         'Checklist Harian',
-        `${lwwSupabaseWins} catatan offline kalah timestamp dibandingkan pembaruan lebih baru di Supabase (Last-Write-Wins).`
+        `${lwwSupabaseWins} catatan offline kalah timestamp dibandingkan pembaruan lebih baru di Firebase Firestore (Last-Write-Wins).`
       );
     }
 
@@ -2269,8 +2283,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       pgData.reportOverrides && typeof pgData.reportOverrides === 'object'
         ? pgData.reportOverrides
         : {};
+    const hasCloudOverrides =
+      Object.keys(serverOverrides).length > 0 || Boolean(pgData.reportOverridesInitialized);
     setReportOverrides((prevOverrides) => {
       const baseOverrides = fullResetAdvanced ? {} : prevOverrides;
+      if (!hasCloudOverrides && Object.keys(baseOverrides).length > 0) {
+        queuePendingUpsert('reportOverrides', Object.keys(baseOverrides));
+        return baseOverrides;
+      }
       const nextOverrides: Record<string, StudentReportOverride> = {};
       for (const [sid, srvOv] of Object.entries(serverOverrides)) {
         const localOv = baseOverrides[sid];
@@ -2310,7 +2330,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  // Flush seluruh antrean perubahan lokal yang belum tersimpan ke Supabase
+  // Flush seluruh antrean perubahan lokal yang belum tersimpan ke Firebase Firestore
   const flushPendingSyncs = async (): Promise<{
     success: boolean;
     syncedCount: number;
@@ -2509,7 +2529,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearPendingDelete('students', okIds);
         syncedCount += okIds.length;
         if (okIds.length < ids.length) {
-          firstError = firstError || getLastSyncTransportState().lastError || 'Gagal hapus siswa di Supabase';
+          firstError = firstError || getLastSyncTransportState().lastError || 'Gagal hapus siswa di Firebase Firestore';
         }
       }
 
@@ -2520,7 +2540,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearPendingDelete('homeroomTeachers', okIds);
         syncedCount += okIds.length;
         if (okIds.length < ids.length) {
-          firstError = firstError || getLastSyncTransportState().lastError || 'Gagal hapus wali kelas di Supabase';
+          firstError = firstError || getLastSyncTransportState().lastError || 'Gagal hapus wali kelas di Firebase Firestore';
         }
       }
 
@@ -2533,7 +2553,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearPendingDelete('accounts', okIds);
         syncedCount += okIds.length;
         if (okIds.length < items.length) {
-          firstError = firstError || getLastSyncTransportState().lastError || 'Gagal hapus akun user di Supabase';
+          firstError = firstError || getLastSyncTransportState().lastError || 'Gagal hapus akun user di Firebase Firestore';
         }
       }
 
@@ -2574,7 +2594,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       recordSyncOutcome(
         ok,
         firstError,
-        syncedCount > 0 ? `${syncedCount} perubahan tersinkron ke Supabase` : undefined
+        syncedCount > 0 ? `${syncedCount} perubahan tersinkron ke Firebase Firestore` : undefined
       );
       return { success: ok, syncedCount, error: firstError };
     } finally {
@@ -2582,7 +2602,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Hidrasi awal langsung dari Supabase PostgreSQL
+  // Sinkronkan status login Firebase Auth
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      setFirebaseUser(fbUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Hidrasi awal langsung dari Cloud Firebase Firestore
   useEffect(() => {
     setFirebaseSyncStatus(isOnline ? 'syncing' : 'offline');
     const startedAt = Date.now();
@@ -2595,14 +2623,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (countPendingSyncRegistry(pendingSyncsRef.current) > 0) {
             await flushPendingSyncs();
           } else {
-            recordSyncOutcome(true, undefined, 'Tersinkron Supabase');
+            recordSyncOutcome(true, undefined, 'Tersinkron Firebase');
           }
         } else {
           recordSyncOutcome(false, transport.lastError || undefined);
         }
       })
       .catch((err) => {
-        console.warn('Initial Supabase bootstrap note:', err);
+        console.warn('Initial Firebase bootstrap note:', err);
         recordSyncOutcome(false, err instanceof Error ? err.message : String(err));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2629,7 +2657,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (countPendingSyncRegistry(pendingSyncsRef.current) > 0) {
             await flushPendingSyncs();
           } else {
-            recordSyncOutcome(true, undefined, 'Auto-sync Supabase');
+            recordSyncOutcome(true, undefined, 'Auto-sync Firebase');
           }
         } else if (!pgData) {
           recordSyncOutcome(false, transport.lastError || undefined);
@@ -2666,7 +2694,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline]);
 
-  // Pull / download all master data from Supabase (/api/bootstrap)
+  // Pull / download all master data from Cloud Firebase Firestore
   const pullAllDataFromFirestore = async (): Promise<{
     success: boolean;
     count: number;
@@ -2687,7 +2715,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const transport = getLastSyncTransportState();
       setSyncTransportMode(transport.mode);
       if (!pgData) {
-        const errMsg = transport.lastError || 'Gagal terhubung ke server Supabase.';
+        const errMsg = transport.lastError || 'Gagal terhubung ke Cloud Firebase Firestore.';
         recordSyncOutcome(false, errMsg);
         return {
           success: false,
@@ -2700,7 +2728,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (countPendingSyncRegistry(pendingSyncsRef.current) > 0) {
         await flushPendingSyncs();
       } else {
-        recordSyncOutcome(true, undefined, 'Tersinkron Supabase');
+        recordSyncOutcome(true, undefined, 'Tersinkron Firebase');
       }
       return { success: true, count: totalCount };
     } catch (err) {
@@ -2958,7 +2986,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       queuePendingUpsert('students', affectedStudents.map((s) => s.id));
     }
 
-    // 4. Sync directly to Server API -> Supabase PostgreSQL with LWW
+    // 4. Sync directly to Cloud Firebase Firestore with LWW
     if (isOnline) {
       Promise.all([
         syncTeacherLww(newTeacher),
@@ -2996,9 +3024,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               uRes.error ||
               sRes?.error ||
               getLastSyncTransportState().lastError ||
-              'Gagal menyinkronkan wali kelas ke Supabase.'
+              'Gagal menyinkronkan wali kelas ke Firebase Firestore.'
             : undefined;
-          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'Wali Kelas tersinkron Supabase');
+          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'Wali Kelas tersinkron Firebase');
           onSyncComplete?.({ ok: allOk, error: errMsg });
         })
         .catch((err) => {
@@ -3176,9 +3204,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               uRes?.error ||
               sRes?.error ||
               getLastSyncTransportState().lastError ||
-              'Gagal menyinkronkan pembaruan wali kelas ke Supabase.'
+              'Gagal menyinkronkan pembaruan wali kelas ke Firebase Firestore.'
             : undefined;
-          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'Wali Kelas tersinkron Supabase');
+          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'Wali Kelas tersinkron Firebase');
           onSyncComplete?.({ ok: allOk, error: errMsg });
         })
         .catch((err) => {
@@ -3244,9 +3272,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (okAccIds.length > 0) clearPendingDelete('accounts', okAccIds);
           const allOk = teacherOk && okAccIds.length === delIds.length;
           const errMsg = !allOk
-            ? getLastSyncTransportState().lastError || 'Gagal menghapus wali kelas di server Supabase.'
+            ? getLastSyncTransportState().lastError || 'Gagal menghapus wali kelas di Firebase Firestore.'
             : undefined;
-          recordSyncOutcome(allOk, errMsg, 'Wali Kelas dihapus di Supabase');
+          recordSyncOutcome(allOk, errMsg, 'Wali Kelas dihapus di Firebase');
           onSyncComplete?.({ ok: allOk, error: errMsg });
         })
         .catch((err) => {
@@ -3309,7 +3337,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (hadConflict) {
         handleServerLwwConflict('Wali Kelas');
       }
-      recordSyncOutcome(ok, errMsg, hadConflict ? undefined : 'Wali Kelas tersinkron Supabase');
+      recordSyncOutcome(ok, errMsg, hadConflict ? undefined : 'Wali Kelas tersinkron Firebase');
       return {
         success: ok,
         count: homeroomTeachers.length,
@@ -3393,7 +3421,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .then((res) => {
           if (res.ok) {
             clearPendingUpsert('dailyLogs', [updatedLog.id]);
-            if (res.conflictResolved && res.winner === 'supabase' && res.resolvedRecord) {
+            if (res.conflictResolved && (res.winner === 'firebase' || res.winner === 'supabase') && res.resolvedRecord) {
               const serverWinner: DailyLog = { ...res.resolvedRecord, synced: true };
               setDailyLogs((prev) => {
                 const next = prev.map((l) => (l.id === serverWinner.id ? serverWinner : l));
@@ -3405,7 +3433,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Checklist Ibadah');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Checklist tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Checklist tersinkron Firebase');
             }
           } else {
             setDailyLogs((prev) => {
@@ -3419,7 +3447,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         })
         .catch((err) => {
-          console.warn('Supabase write dailyLog sync error:', err);
+          console.warn('Firebase write dailyLog sync error:', err);
           setDailyLogs((prev) => {
             const next = prev.map((l) => (l.id === updatedLog.id ? { ...l, synced: false } : l));
             try {
@@ -3495,11 +3523,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               });
               handleServerLwwConflict(
                 'Checklist Offline',
-                `${res.conflictCount} perubahan offline kalah timestamp dibandingkan versi lebih baru di Supabase (Last-Write-Wins).`
+                `${res.conflictCount} perubahan offline kalah timestamp dibandingkan versi lebih baru di Firebase Firestore (Last-Write-Wins).`
               );
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Catatan offline tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Catatan offline tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -3555,7 +3583,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Nilai Ujian Praktik');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Nilai Ujian tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Nilai Ujian tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -3677,9 +3705,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? sRes.error ||
               uRes.error ||
               getLastSyncTransportState().lastError ||
-              'Data siswa gagal disinkronkan ke Supabase.'
+              'Data siswa gagal disinkronkan ke Firebase Firestore.'
             : undefined;
-          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'Siswa & User tersinkron Supabase');
+          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'Siswa & User tersinkron Firebase');
           onSyncComplete?.({ ok: allOk, error: errMsg });
         })
         .catch((err) => {
@@ -3827,9 +3855,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? uRes.error ||
               sRes?.error ||
               getLastSyncTransportState().lastError ||
-              'Akun user gagal disinkronkan ke Supabase.'
+              'Akun user gagal disinkronkan ke Firebase Firestore.'
             : undefined;
-          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'User baru tersinkron Supabase');
+          recordSyncOutcome(allOk, errMsg, hadConflict ? undefined : 'User baru tersinkron Firebase');
           onSyncComplete?.({ ok: allOk, error: errMsg });
         })
         .catch((err) => {
@@ -4014,7 +4042,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             sRes?.error ||
             tRes?.error ||
             getLastSyncTransportState().lastError ||
-            'Perubahan tersimpan di lokal, namun gagal menyinkronkan ke server/Supabase.'
+            'Perubahan tersimpan di lokal, namun gagal menyinkronkan ke Firebase Firestore.'
           : undefined;
         if (hadConflict) {
           handleServerLwwConflict(`Akun @${normalizedAcc.username}`);
@@ -4022,7 +4050,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         recordSyncOutcome(
           allOk,
           exactErr,
-          hadConflict ? undefined : `User @${normalizedAcc.username} tersinkron Supabase`
+          hadConflict ? undefined : `User @${normalizedAcc.username} tersinkron Firebase`
         );
         if (!allOk) {
           return {
@@ -4031,7 +4059,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }
       } catch (err: any) {
-        const errMsg = err?.message || 'Gagal sinkron ke server/Supabase.';
+        const errMsg = err?.message || 'Gagal sinkron ke Firebase Firestore.';
         recordSyncOutcome(false, errMsg);
         return { success: false, error: errMsg };
       }
@@ -4109,9 +4137,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (matchedWkId && wkOk) clearPendingDelete('homeroomTeachers', [matchedWkId]);
           const allOk = accOk && wkOk;
           const errMsg = !allOk
-            ? getLastSyncTransportState().lastError || 'Gagal menghapus akun user di Supabase.'
+            ? getLastSyncTransportState().lastError || 'Gagal menghapus akun user di Firebase Firestore.'
             : undefined;
-          recordSyncOutcome(allOk, errMsg, 'Akun dihapus di Supabase');
+          recordSyncOutcome(allOk, errMsg, 'Akun dihapus di Firebase');
           onSyncComplete?.({ ok: allOk, error: errMsg });
         })
         .catch((err) => {
@@ -4783,9 +4811,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else if (hadConflict) {
           handleServerLwwConflict(`Siswa ${finalStudentForBroadcast.name}`);
         }
-        recordSyncOutcome(allOk, syncError, hadConflict ? undefined : 'Siswa & User tersinkron Supabase');
+        recordSyncOutcome(allOk, syncError, hadConflict ? undefined : 'Siswa & User tersinkron Firebase');
       } catch (err: any) {
-        syncError = err?.message || 'Gagal sinkron ke server/Supabase.';
+        syncError = err?.message || 'Gagal sinkron ke Firebase Firestore.';
         recordSyncOutcome(false, syncError);
       }
     } else {
@@ -4977,11 +5005,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!allOk) {
           deleteError =
             getLastSyncTransportState().lastError ||
-            'Gagal menghapus data siswa di server Supabase.';
+            'Gagal menghapus data siswa di Firebase Firestore.';
         }
-        recordSyncOutcome(allOk, deleteError, 'Siswa dihapus di Supabase');
+        recordSyncOutcome(allOk, deleteError, 'Siswa dihapus di Firebase');
       } catch (err: any) {
-        deleteError = err?.message || 'Gagal sinkron penghapusan ke Supabase.';
+        deleteError = err?.message || 'Gagal sinkron penghapusan ke Firebase Firestore.';
         recordSyncOutcome(false, deleteError);
       }
     } else {
@@ -5049,7 +5077,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (hadConflict) {
         handleServerLwwConflict('Data Siswa');
       }
-      recordSyncOutcome(ok, errMsg, hadConflict ? undefined : 'Data Siswa tersinkron Supabase');
+      recordSyncOutcome(ok, errMsg, hadConflict ? undefined : 'Data Siswa tersinkron Firebase');
       return {
         success: ok,
         count: students.length,
@@ -5132,7 +5160,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Pengaturan Sekolah');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Pengaturan Sekolah tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Pengaturan Sekolah tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -5193,7 +5221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Raport Adab');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Raport Adab tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Raport Adab tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -5272,7 +5300,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             recordSyncOutcome(
               true,
               undefined,
-              `${syncedIds.length} data Leger tersinkron ke Supabase`
+              `${syncedIds.length} data Leger tersinkron ke Firebase Firestore`
             );
           } else {
             recordSyncOutcome(false, lastErr);
@@ -5432,7 +5460,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Kalender Kegiatan');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Kalender tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Kalender tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -5458,7 +5486,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteCalendarFromPostgres(id)
         .then((ok) => {
           if (ok) clearPendingDelete('calendarEvents', [id]);
-          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Kegiatan dihapus di Supabase');
+          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Kegiatan dihapus di Firebase');
         })
         .catch((err) => {
           recordSyncOutcome(false, err instanceof Error ? err.message : String(err));
@@ -5644,7 +5672,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Penghargaan Budaya');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Prestasi Budaya tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Prestasi Budaya tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -5679,7 +5707,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Penghargaan Budaya');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Prestasi Budaya tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Prestasi Budaya tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -5705,7 +5733,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteAwardFromPostgres(id)
         .then((ok) => {
           if (ok) clearPendingDelete('budayaAwards', [id]);
-          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Penghargaan dihapus di Supabase');
+          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Penghargaan dihapus di Firebase');
         })
         .catch((err) => {
           recordSyncOutcome(false, err instanceof Error ? err.message : String(err));
@@ -5830,7 +5858,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             recordSyncOutcome(
               allOk,
               allOk ? undefined : vRes.error || getLastSyncTransportState().lastError,
-              hadConflict ? undefined : 'Pelanggaran Budaya tersinkron Supabase'
+              hadConflict ? undefined : 'Pelanggaran Budaya tersinkron Firebase'
             );
           })
           .catch((err) => {
@@ -5867,7 +5895,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Catatan Pelanggaran');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Pelanggaran Budaya tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Pelanggaran Budaya tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -5902,7 +5930,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               handleServerLwwConflict('Catatan Pelanggaran');
               recordSyncOutcome(true);
             } else {
-              recordSyncOutcome(true, undefined, 'Pelanggaran Budaya tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Pelanggaran Budaya tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -5928,7 +5956,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteViolationFromPostgres(id)
         .then((ok) => {
           if (ok) clearPendingDelete('budayaViolations', [id]);
-          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Pelanggaran dihapus di Supabase');
+          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Pelanggaran dihapus di Firebase');
         })
         .catch((err) => {
           recordSyncOutcome(false, err instanceof Error ? err.message : String(err));
@@ -6134,10 +6162,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 handleServerLwwConflict('Absensi Siswa');
                 recordSyncOutcome(true);
               } else {
-                recordSyncOutcome(true, undefined, 'Absensi tersinkron Supabase');
+                recordSyncOutcome(true, undefined, 'Absensi tersinkron Firebase');
               }
             } else {
-              recordSyncOutcome(true, undefined, 'Absensi tersinkron Supabase');
+              recordSyncOutcome(true, undefined, 'Absensi tersinkron Firebase');
             }
           } else {
             recordSyncOutcome(false, res.error || getLastSyncTransportState().lastError);
@@ -6221,7 +6249,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteAttendanceFromPostgres(id)
         .then((ok) => {
           if (ok) clearPendingDelete('attendanceRecords', [id]);
-          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Absensi dihapus di Supabase');
+          recordSyncOutcome(ok, ok ? undefined : getLastSyncTransportState().lastError, 'Absensi dihapus di Firebase');
         })
         .catch((err) => {
           recordSyncOutcome(false, err instanceof Error ? err.message : String(err));
@@ -6250,6 +6278,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setFirebaseSyncStatus('connected');
         const emailLower = (user.email || '').toLowerCase();
         const isAdmin =
+          emailLower === 'muhxavian07@gmail.com' ||
           emailLower === 'muhxavian07@smpialazhar21.sch.id' ||
           emailLower.includes('admin') ||
           emailLower.includes('alazhar21');
@@ -6482,19 +6511,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           pgLogsRes.error ||
           opBad?.error ||
           getLastSyncTransportState().lastError ||
-          'Sebagian data gagal disinkronkan ke server/Supabase.'
+          'Sebagian data gagal disinkronkan ke Cloud Firebase Firestore.'
         : undefined;
 
       if (totalConflicts > 0) {
         handleServerLwwConflict(
           'Sinkronisasi Massal',
-          `${totalConflicts} data diselesaikan menggunakan versi terbaru di Supabase (Last-Write-Wins).`
+          `${totalConflicts} data diselesaikan menggunakan versi terbaru di Firebase Firestore (Last-Write-Wins).`
         );
       }
       recordSyncOutcome(
         allOk,
         firstError,
-        totalConflicts > 0 ? undefined : 'Tersinkron Supabase'
+        totalConflicts > 0 ? undefined : 'Tersinkron Firebase'
       );
       return {
         success: allOk,
@@ -6659,7 +6688,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(STORAGE_KEYS.RESET_EPOCH, String(resetEpoch));
     } catch {}
 
-    // 6. Reset Operational Data directly on Supabase via /api/operational/reset
+    // 6. Reset Operational Data directly on Firebase Firestore
     let firestoreError: string | undefined;
     if (isOnline) {
       setFirebaseSyncStatus('syncing');
@@ -6685,15 +6714,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             pendingSyncsRef.current.deletes.budayaAwards = [];
           }
           persistPendingSyncs();
-          recordSyncOutcome(true, undefined, 'Data operasional dikosongkan di Supabase');
+          recordSyncOutcome(true, undefined, 'Data operasional dikosongkan di Firebase');
         } else {
           firestoreError =
             getLastSyncTransportState().lastError ||
-            'Sebagian data gagal dihapus di server Supabase.';
+            'Sebagian data gagal dihapus di Cloud Firebase Firestore.';
           recordSyncOutcome(false, firestoreError);
         }
       } catch (err) {
-        console.warn('resetOperationalData Supabase note:', err);
+        console.warn('resetOperationalData Firebase note:', err);
         firestoreError = err instanceof Error ? err.message : String(err);
         recordSyncOutcome(false, firestoreError);
       }
@@ -6886,12 +6915,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
         };
         persistPendingSyncs();
-        recordSyncOutcome(true, undefined, 'Reset Total Master & Operasional di Supabase');
+        recordSyncOutcome(true, undefined, 'Reset Total Master & Operasional di Firebase');
       } else {
         serverError =
           res.error ||
           getLastSyncTransportState().lastError ||
-          'Gagal melakukan reset total di server Supabase.';
+          'Gagal melakukan reset total di Cloud Firebase Firestore.';
         recordSyncOutcome(false, serverError);
       }
     }
@@ -6911,8 +6940,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       success: !serverError,
       clearedCount,
       message: !serverError
-        ? `✓ Reset Total berhasil! ${clearedCount} data master & operasional dikosongkan menjadi 0 di seluruh sistem & Supabase (Akun Admin & Logo tetap aman).`
-        : `Sebagian data lokal dibersihkan, namun server melaporkan: ${serverError}`,
+        ? `✓ Reset Total berhasil! ${clearedCount} data master & operasional dikosongkan menjadi 0 di seluruh sistem & Firebase Firestore (Akun Admin & Logo tetap aman).`
+        : `Sebagian data lokal dibersihkan, namun cloud melaporkan: ${serverError}`,
       error: serverError,
     };
   };
@@ -7062,7 +7091,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     queuePendingUpsert('students', updatedStudentsList.map((s) => s.id));
     queuePendingUpsert('accounts', updatedAccountsList.map((a) => a.id));
 
-    // 3. Sync to Server PostgreSQL & Supabase
+    // 3. Sync to Cloud Firebase Firestore
     let syncError: string | undefined;
     if (isOnline) {
       setFirebaseSyncStatus('syncing');
@@ -7089,11 +7118,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             pgStudentsRes.error ||
             pgUsersRes.error ||
             getLastSyncTransportState().lastError ||
-            'Sebagian kredensial gagal disinkronkan ke server.';
+            'Sebagian kredensial gagal disinkronkan ke cloud.';
         } else if (hadConflict) {
           handleServerLwwConflict('Kredensial Siswa');
         }
-        recordSyncOutcome(ok, syncError, hadConflict ? undefined : 'Kredensial Siswa tersinkron Supabase');
+        recordSyncOutcome(ok, syncError, hadConflict ? undefined : 'Kredensial Siswa tersinkron Firebase');
       } catch (err: any) {
         console.warn('standardizeStudentCredentialsWithNis sync error:', err);
         syncError = err?.message || String(err);
@@ -7121,7 +7150,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const targetLabel = isAll ? 'seluruh siswa (7A–9E)' : `siswa di Kelas ${classFilter}`;
     const exampleNis = targetStudents[0]?.nis || '4321-2627298';
-    const message = `✓ Berhasil mengubah Username & Password ${targetStudents.length} ${targetLabel} menjadi NIS (contoh: ${exampleNis}). Seluruh akun otomatis tersinkron ke Server & Supabase!`;
+    const message = `✓ Berhasil mengubah Username & Password ${targetStudents.length} ${targetLabel} menjadi NIS (contoh: ${exampleNis}). Seluruh akun otomatis tersinkron ke Firebase Firestore!`;
 
     return {
       success: true,

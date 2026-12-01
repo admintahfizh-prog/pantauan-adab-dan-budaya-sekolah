@@ -34,7 +34,7 @@ export function stampUpdatedAt<T extends Record<string, any>>(
 export function resolveLwwRecord<T extends TimestampedRecord>(
   localItem: T,
   serverItem: T
-): { record: T; winner: 'supabase' | 'local'; hadConflict: boolean } {
+): { record: T; winner: 'firebase' | 'supabase' | 'local'; hadConflict: boolean } {
   const localTs = parseTimestampMs(localItem?.updatedAt);
   const serverTs = parseTimestampMs(serverItem?.updatedAt);
 
@@ -48,7 +48,7 @@ export function resolveLwwRecord<T extends TimestampedRecord>(
 
   return {
     record: serverItem,
-    winner: 'supabase',
+    winner: 'firebase',
     hadConflict: localTs > 0 && serverTs > localTs,
   };
 }
@@ -56,13 +56,14 @@ export function resolveLwwRecord<T extends TimestampedRecord>(
 export interface LwwMergeResult<T> {
   merged: T[];
   supabaseWonCount: number;
+  serverWonCount: number;
   localPendingItems: T[];
 }
 
 /**
- * Merges a Supabase server snapshot with current local state using Last-Write-Wins (LWW).
- * - When a record exists on both sides, the one with the latest timestamp wins (ties go to Supabase).
- * - When a record was deleted on Supabase (missing from serverItems), it is removed locally
+ * Merges a Firebase Firestore server snapshot with current local state using Last-Write-Wins (LWW).
+ * - When a record exists on both sides, the one with the latest timestamp wins (ties go to Firebase Firestore).
+ * - When a record was deleted on Firebase Firestore (missing from serverItems), it is removed locally
  *   UNLESS it is an un-synced/offline-pending local edit newer than the snapshot fetch start time.
  */
 export function mergeArraysWithLww<T extends TimestampedRecord>({
@@ -94,7 +95,7 @@ export function mergeArraysWithLww<T extends TimestampedRecord>({
 
   const merged: T[] = [];
   const localPendingItems: T[] = [];
-  let supabaseWonCount = 0;
+  let serverWonCount = 0;
 
   for (const [id, serverItem] of serverMap.entries()) {
     if (deletedIds?.has(id)) continue;
@@ -114,7 +115,7 @@ export function mergeArraysWithLww<T extends TimestampedRecord>({
       localPendingItems.push(localItem);
     } else {
       if (localIsPending && serverTs >= localTs) {
-        supabaseWonCount++;
+        serverWonCount++;
       }
       merged.push(serverItem);
     }
@@ -136,7 +137,8 @@ export function mergeArraysWithLww<T extends TimestampedRecord>({
 
   return {
     merged,
-    supabaseWonCount,
+    supabaseWonCount: serverWonCount,
+    serverWonCount,
     localPendingItems,
   };
 }

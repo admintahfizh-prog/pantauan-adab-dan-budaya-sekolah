@@ -241,7 +241,7 @@ export const LegerPraktikIbadahView: React.FC<LegerPraktikIbadahViewProps> = ({
         ? ' (cocok otomatis berdasar Nama/NIS)'
         : '';
       showToast(
-        `Berhasil paste 1 kelas: ${updatedCells} nilai untuk ${batch.length} siswa kelas ${selectedClass}${matchInfo} & tersinkron ke Raport + Supabase.`
+        `Berhasil paste 1 kelas: ${updatedCells} nilai untuk ${batch.length} siswa kelas ${selectedClass}${matchInfo} & tersinkron ke Raport + Firebase Firestore.`
       );
     } else {
       showToast('Tidak ada angka/huruf valid yang ditemukan pada data tempelan.');
@@ -403,7 +403,7 @@ export const LegerPraktikIbadahView: React.FC<LegerPraktikIbadahViewProps> = ({
     });
     bulkUpdateReportOverrides(batch);
     showToast(
-      `${batch.length} nilai Praktik Ibadah kelas ${selectedClass} disinkronkan ke Bagian II. Ibadah Raport Adab & Supabase.`
+      `${batch.length} nilai Praktik Ibadah kelas ${selectedClass} disinkronkan ke Bagian II. Ibadah Raport Adab & Firebase Firestore.`
     );
   };
 

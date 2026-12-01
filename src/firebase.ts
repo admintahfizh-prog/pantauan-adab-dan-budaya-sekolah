@@ -122,6 +122,19 @@ export function cleanForFirestore<T>(data: T): T {
     if ((cloned as any).tugasAdab?.photoDataUrl && (cloned as any).tugasAdab.photoDataUrl.length > 500000) {
       delete (cloned as any).tugasAdab.photoDataUrl;
     }
+    if (
+      typeof (cloned as any).certificateDataUrl === 'string' &&
+      (cloned as any).certificateDataUrl.length > 500000
+    ) {
+      delete (cloned as any).certificateDataUrl;
+    }
+    // Embedded master lists live in their own Firestore collections; keep settings doc compact (< 1MB)
+    if ('studentsList' in (cloned as any)) {
+      delete (cloned as any).studentsList;
+    }
+    if ('homeroomTeachersList' in (cloned as any)) {
+      delete (cloned as any).homeroomTeachersList;
+    }
   }
   return cloned;
 }

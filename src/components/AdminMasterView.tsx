@@ -315,7 +315,7 @@ export const AdminMasterView: React.FC = () => {
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
     updateSchoolSettings(formSettings);
-    triggerNotice('Pengaturan Identitas Sekolah & Pejabat Penandatangan Raport disimpan (menyinkronkan ke Supabase...).');
+    triggerNotice('Pengaturan Identitas Sekolah & Pejabat Penandatangan Raport disimpan (menyinkronkan ke Firebase Firestore...).');
   };
 
   const handleAddStudent = (e: React.FormEvent) => {
@@ -337,12 +337,12 @@ export const AdminMasterView: React.FC = () => {
       (syncRes) => {
         if (syncRes.ok) {
           triggerNotice(
-            `✓ Data murid baru (${created.name} - Kelas ${created.kelas}) berhasil ditambahkan dan tersinkron ke Server & Supabase!`,
+            `✓ Data murid baru (${created.name} - Kelas ${created.kelas}) berhasil ditambahkan dan tersinkron ke Firebase Firestore!`,
             'success'
           );
         } else {
           triggerNotice(
-            `⚠ Data murid ${created.name} tersimpan LOKAL, namun GAGAL masuk ke Supabase: ${syncRes.error || 'Koneksi server tidak tersedia.'}`,
+            `⚠ Data murid ${created.name} tersimpan LOKAL, namun GAGAL masuk ke Firebase Firestore: ${syncRes.error || 'Koneksi Firebase tidak tersedia.'}`,
             'warning'
           );
         }
@@ -353,7 +353,7 @@ export const AdminMasterView: React.FC = () => {
     setStudentClassFilter(newKelas);
     setAccountClassFilter(newKelas);
     triggerNotice(
-      `Menyimpan data murid baru (${created.name} - Kelas ${created.kelas}) ke Supabase...`,
+      `Menyimpan data murid baru (${created.name} - Kelas ${created.kelas}) ke Firebase Firestore...`,
       'success'
     );
   };
@@ -369,7 +369,7 @@ export const AdminMasterView: React.FC = () => {
         triggerNotice(`Catatan: ${res.error}. Perubahan tersimpan di perangkat lokal.`);
       } else {
         triggerNotice(
-          `✓ Data murid ${draftStudent.name} (${draftStudent.kelas}) berhasil disimpan dan disinkronkan ke Server & Supabase!`
+          `✓ Data murid ${draftStudent.name} (${draftStudent.kelas}) berhasil disimpan dan disinkronkan ke Firebase Firestore!`
         );
       }
     } catch (e: any) {
@@ -404,7 +404,7 @@ export const AdminMasterView: React.FC = () => {
         );
       } else {
         triggerNotice(
-          `✓ Data murid ${updatedName} (Kelas ${updatedKelas}) berhasil diperbarui dan disinkronkan ke Server & Supabase!`
+          `✓ Data murid ${updatedName} (Kelas ${updatedKelas}) berhasil diperbarui dan disinkronkan ke Firebase Firestore!`
         );
       }
     } catch (err: any) {
@@ -428,7 +428,7 @@ export const AdminMasterView: React.FC = () => {
         );
       } else {
         triggerNotice(
-          `✓ Data murid ${deletedName} (Kelas ${deletedKelas}) dan akun loginnya berhasil dihapus dan disinkronkan ke Server & Supabase.`
+          `✓ Data murid ${deletedName} (Kelas ${deletedKelas}) dan akun loginnya berhasil dihapus dan disinkronkan ke Firebase Firestore.`
         );
       }
     } catch (err: any) {
@@ -444,7 +444,7 @@ export const AdminMasterView: React.FC = () => {
       const res = await syncStudentsToFirestore();
       if (res.success) {
         triggerNotice(
-          `✓ Berhasil menyinkronkan seluruh ${res.count} Data Siswa dan Akun User Murid ke Server & Supabase!`
+          `✓ Berhasil menyinkronkan seluruh ${res.count} Data Siswa dan Akun User Murid ke Firebase Firestore!`
         );
       } else {
         triggerNotice(`Catatan: ${res.error || 'Gagal menyinkronkan data siswa ke cloud.'}`);
@@ -460,12 +460,12 @@ export const AdminMasterView: React.FC = () => {
     updateHomeroomTeacher(targetWk, undefined, (syncRes) => {
       if (syncRes.ok) {
         triggerNotice(
-          `✓ Data Wali Kelas ${targetWk.kelas} (${targetWk.name}) berhasil diperbarui dan tersinkron ke Server & Supabase.`,
+          `✓ Data Wali Kelas ${targetWk.kelas} (${targetWk.name}) berhasil diperbarui dan tersinkron ke Firebase Firestore.`,
           'success'
         );
       } else {
         triggerNotice(
-          `⚠ Data Wali Kelas ${targetWk.kelas} tersimpan LOKAL, tetapi GAGAL masuk ke Supabase: ${syncRes.error || 'Backend tidak tersedia.'}`,
+          `⚠ Data Wali Kelas ${targetWk.kelas} tersimpan LOKAL, tetapi GAGAL masuk ke Firebase Firestore: ${syncRes.error || 'Koneksi Firebase tidak tersedia.'}`,
           'warning'
         );
       }
@@ -483,11 +483,11 @@ export const AdminMasterView: React.FC = () => {
   const handleCreateHomeroom = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newWkName.trim()) {
-      alert('Mohon masukkan nama lengkap wali kelas.');
+      triggerNotice('Mohon masukkan nama lengkap wali kelas.', 'warning');
       return;
     }
     if (!newWkKelas.trim()) {
-      alert('Mohon masukkan nama kelas.');
+      triggerNotice('Mohon masukkan nama kelas.', 'warning');
       return;
     }
     setWkModalLoading(true);
@@ -505,12 +505,12 @@ export const AdminMasterView: React.FC = () => {
         (syncRes) => {
           if (syncRes.ok) {
             triggerNotice(
-              `✓ Data Wali Kelas ${created.kelas} (${created.name}) dan akun @${created.username} berhasil ditambahkan & tersinkron ke Supabase!`,
+              `✓ Data Wali Kelas ${created.kelas} (${created.name}) dan akun @${created.username} berhasil ditambahkan & tersinkron ke Firebase Firestore!`,
               'success'
             );
           } else {
             triggerNotice(
-              `⚠ Data Wali Kelas ${created.kelas} tersimpan LOKAL, tetapi GAGAL masuk ke Supabase: ${syncRes.error || 'Backend tidak tersedia.'}`,
+              `⚠ Data Wali Kelas ${created.kelas} tersimpan LOKAL, tetapi GAGAL masuk ke Firebase Firestore: ${syncRes.error || 'Koneksi Firebase tidak tersedia.'}`,
               'warning'
             );
           }
@@ -519,7 +519,7 @@ export const AdminMasterView: React.FC = () => {
       setIsAddWkModalOpen(false);
       setNewWkName('');
       triggerNotice(
-        `Menyimpan Wali Kelas ${created.kelas} (${created.name}) ke Supabase...`,
+        `Menyimpan Wali Kelas ${created.kelas} (${created.name}) ke Firebase Firestore...`,
         'success'
       );
     } finally {
@@ -531,7 +531,7 @@ export const AdminMasterView: React.FC = () => {
     e.preventDefault();
     if (!editingWkModal) return;
     if (!editingWkModal.name.trim()) {
-      alert('Mohon masukkan nama lengkap wali kelas.');
+      triggerNotice('Mohon masukkan nama lengkap wali kelas.', 'warning');
       return;
     }
     setWkModalLoading(true);
@@ -541,12 +541,12 @@ export const AdminMasterView: React.FC = () => {
       updateHomeroomTeacher(editingWkModal, editWkPassword.trim() || undefined, (syncRes) => {
         if (syncRes.ok) {
           triggerNotice(
-            `✓ Data Wali Kelas ${updatedKelas} (${updatedName}) berhasil diperbarui & tersinkron ke Supabase!`,
+            `✓ Data Wali Kelas ${updatedKelas} (${updatedName}) berhasil diperbarui & tersinkron ke Firebase Firestore!`,
             'success'
           );
         } else {
           triggerNotice(
-            `⚠ Data Wali Kelas ${updatedKelas} diperbarui di LOKAL, tetapi GAGAL masuk ke Supabase: ${syncRes.error || 'Backend tidak tersedia.'}`,
+            `⚠ Data Wali Kelas ${updatedKelas} diperbarui di LOKAL, tetapi GAGAL masuk ke Firebase Firestore: ${syncRes.error || 'Koneksi Firebase tidak tersedia.'}`,
             'warning'
           );
         }
@@ -568,18 +568,18 @@ export const AdminMasterView: React.FC = () => {
       deleteHomeroomTeacher(deletingWk.id, (syncRes) => {
         if (syncRes.ok) {
           triggerNotice(
-            `✓ Data Wali Kelas ${deletedKelas} (${deletedName}) berhasil dihapus di sistem & Supabase.`,
+            `✓ Data Wali Kelas ${deletedKelas} (${deletedName}) berhasil dihapus di sistem & Firebase Firestore.`,
             'success'
           );
         } else {
           triggerNotice(
-            `⚠ Data Wali Kelas ${deletedKelas} dihapus di LOKAL, tetapi GAGAL terhapus di Supabase: ${syncRes.error || 'Backend tidak tersedia.'}`,
+            `⚠ Data Wali Kelas ${deletedKelas} dihapus di LOKAL, tetapi GAGAL terhapus di Firebase Firestore: ${syncRes.error || 'Koneksi Firebase tidak tersedia.'}`,
             'warning'
           );
         }
       });
       setDeletingWk(null);
-      triggerNotice(`Menghapus Wali Kelas ${deletedKelas} dari Supabase...`, 'success');
+      triggerNotice(`Menghapus Wali Kelas ${deletedKelas} dari Firebase Firestore...`, 'success');
     } finally {
       setWkModalLoading(false);
     }
@@ -664,21 +664,21 @@ export const AdminMasterView: React.FC = () => {
       )}
 
       {(firebaseSyncStatus === 'error' ||
-        syncTransportMode === 'no-backend' ||
+        syncTransportMode === 'offline' ||
         pendingSyncCount > 0) && (
         <div className="rounded-xl border-2 border-rose-300 dark:border-rose-800 bg-rose-50/90 dark:bg-rose-950/40 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-1">
             <div className="font-extrabold flex items-center gap-1.5 text-rose-800 dark:text-rose-300">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                {syncTransportMode === 'no-backend'
-                  ? 'Perhatian: Aplikasi berjalan di hosting statis tanpa server API (/api/*) & belum ada VITE_SUPABASE_ANON_KEY!'
-                  : `Sinkronisasi Cloud Supabase Tertunda (${pendingSyncCount} perubahan belum masuk database)`}
+                {syncTransportMode === 'offline'
+                  ? 'Perhatian: Perangkat sedang Offline! Data menunggu koneksi untuk dikirim ke Firebase Firestore.'
+                  : `Sinkronisasi Cloud Firebase Firestore Tertunda (${pendingSyncCount} perubahan belum masuk database)`}
               </span>
             </div>
             <p className="text-[11px] leading-relaxed text-rose-800/90 dark:text-rose-200/90">
               {lastSyncError ||
-                'Input data baru saat ini hanya tersimpan di browser ini (localStorage) sehingga belum muncul di perangkat atau browser lain.'}
+                'Input data baru saat ini masih tersimpan di browser ini (localStorage) sambil menunggu sinkronisasi Firebase Firestore.'}
             </p>
           </div>
           <button
@@ -691,13 +691,13 @@ export const AdminMasterView: React.FC = () => {
                 if (res.success) {
                   triggerNotice(
                     res.syncedCount > 0
-                      ? `✓ Berhasil mengirim ${res.syncedCount} perubahan tertunda ke Supabase!`
-                      : '✓ Seluruh data sudah tersinkron dengan Supabase.',
+                      ? `✓ Berhasil mengirim ${res.syncedCount} perubahan tertunda ke Firebase Firestore!`
+                      : '✓ Seluruh data sudah tersinkron dengan Firebase Firestore.',
                     'success'
                   );
                 } else {
                   triggerNotice(
-                    `⚠ Gagal menyinkronkan ke Supabase: ${res.error || 'Server API / Supabase belum terjangkau.'}`,
+                    `⚠ Gagal menyinkronkan ke Firebase Firestore: ${res.error || 'Koneksi Firebase belum terjangkau.'}`,
                     'error'
                   );
                 }
@@ -720,24 +720,22 @@ export const AdminMasterView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
-                  firebaseSyncStatus === 'connected' && syncTransportMode !== 'no-backend'
+                  firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore'
                     ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300'
-                    : firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+                    : firebaseSyncStatus === 'error'
                     ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300'
                     : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300'
                 }`}
               >
                 <Sparkles className="w-3 h-3" />
                 <span>
-                  {firebaseSyncStatus === 'connected' && syncTransportMode === 'api'
-                    ? 'Sinkronisasi 2 Arah Aktif (Server API)'
-                    : firebaseSyncStatus === 'connected' && syncTransportMode === 'supabase-direct'
-                    ? 'Sinkronisasi 2 Arah Aktif (Supabase Direct)'
-                    : syncTransportMode === 'no-backend'
-                    ? 'Mode Lokal Saja (Tanpa Backend / Anon Key)'
+                  {firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore'
+                    ? 'Sinkronisasi 2 Arah Aktif (Firebase Firestore)'
+                    : syncTransportMode === 'offline'
+                    ? 'Mode Offline (Menunggu Koneksi Firebase)'
                     : firebaseSyncStatus === 'error'
                     ? 'Sinkronisasi Cloud Bermasalah'
-                    : 'Sinkronisasi Lokal & Cloud'}
+                    : 'Sinkronisasi Lokal & Firebase Firestore'}
                 </span>
               </span>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
@@ -753,7 +751,7 @@ export const AdminMasterView: React.FC = () => {
               </span>
             </div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1.5 leading-snug">
-              Pusat Sinkronisasi Semua Data & Daftar User (Siswa, Wali Kelas, Ibadah, Raport & Cloud)
+              Pusat Sinkronisasi Semua Data & Daftar User (Siswa, Wali Kelas, Ibadah, Raport & Cloud Firebase)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
               Seluruh perubahan pada <strong>Data Siswa</strong>, <strong>Data Wali Kelas (7A–9E)</strong>, dan <strong>Daftar User</strong> tersinkronisasi otomatis pada 9 kolom utama (<code className="font-mono font-bold text-emerald-700 dark:text-emerald-400">nama, username, role, nis, nisn, kelas, term, nama_ortu, no_hp</code>).
@@ -765,9 +763,9 @@ export const AdminMasterView: React.FC = () => {
               type="button"
               onClick={() => {
                 const res = syncUsersWithMasterData();
-                if (syncTransportMode === 'no-backend' || firebaseSyncStatus === 'error') {
+                if (syncTransportMode === 'offline' || firebaseSyncStatus === 'error') {
                   triggerNotice(
-                    `⚠ Daftar User (${res.totalAccounts} User) diselaraskan di LOKAL, sedang mengirim ke Supabase...`,
+                    `⚠ Daftar User (${res.totalAccounts} User) diselaraskan di LOKAL, sedang mengirim ke Firebase Firestore...`,
                     'warning'
                   );
                 } else {
@@ -792,12 +790,12 @@ export const AdminMasterView: React.FC = () => {
                   const res = await syncAllDataNow();
                   if (res.cloudSuccess) {
                     triggerNotice(
-                      `✓ Semua data berhasil disinkronkan ke Server & Supabase! (${res.totalAccounts} User, ${res.totalStudents} Siswa, ${res.totalTeachers} Wali Kelas, ${res.syncedLogs} Log Ibadah & ${res.cloudCount} total record).`,
+                      `✓ Semua data berhasil disinkronkan ke Firebase Firestore! (${res.totalAccounts} User, ${res.totalStudents} Siswa, ${res.totalTeachers} Wali Kelas, ${res.syncedLogs} Log Ibadah & ${res.cloudCount} total record).`,
                       'success'
                     );
                   } else {
                     triggerNotice(
-                      `⚠ Data lokal dirapikan (${res.totalAccounts} User, ${res.totalStudents} Siswa), tetapi GAGAL masuk ke Supabase: ${res.error || 'Server API / Supabase belum terhubung.'}`,
+                      `⚠ Data lokal dirapikan (${res.totalAccounts} User, ${res.totalStudents} Siswa), tetapi GAGAL masuk ke Firebase Firestore: ${res.error || 'Koneksi Firebase belum terhubung.'}`,
                       'warning'
                     );
                   }
@@ -824,7 +822,7 @@ export const AdminMasterView: React.FC = () => {
                   const res = await pullAllDataFromFirestore();
                   if (res.success) {
                     triggerNotice(
-                      `Berhasil menarik ${res.count} data terbaru dari Server & Supabase ke perangkat ini!`
+                      `Berhasil menarik ${res.count} data terbaru dari Cloud Firebase Firestore ke perangkat ini!`
                     );
                   } else {
                     triggerNotice(`Catatan: ${res.error || 'Gagal menarik data dari cloud.'}`);
@@ -1226,7 +1224,7 @@ export const AdminMasterView: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Koordinator Program Adab: <strong className="text-slate-800 dark:text-slate-200">{schoolSettings.coordinatorName}</strong> ({schoolSettings.coordinatorNik}) · Tersinkron langsung dengan Database Cloud Supabase.
+              Koordinator Program Adab: <strong className="text-slate-800 dark:text-slate-200">{schoolSettings.coordinatorName}</strong> ({schoolSettings.coordinatorNik}) · Tersinkron langsung dengan Database Cloud Firebase Firestore.
             </p>
           </div>
 
@@ -1258,7 +1256,7 @@ export const AdminMasterView: React.FC = () => {
                   const res = await syncHomeroomTeachersToFirestore();
                   if (res.success) {
                     triggerNotice(
-                      `✓ Berhasil menyinkronkan seluruh ${homeroomTeachers.length} Data Wali Kelas ke Cloud Supabase!`
+                      `✓ Berhasil menyinkronkan seluruh ${homeroomTeachers.length} Data Wali Kelas ke Cloud Firebase Firestore!`
                     );
                   } else {
                     triggerNotice(`Catatan: ${res.error || 'Gagal menyinkronkan data wali kelas ke cloud.'}`);
@@ -1270,7 +1268,7 @@ export const AdminMasterView: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-50 dark:bg-emerald-950/70 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 cursor-pointer transition-colors shadow-2xs disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncingWk ? 'animate-spin' : ''}`} />
-              <span>{isSyncingWk ? 'Menyinkronkan...' : 'Sinkronkan ke Supabase'}</span>
+              <span>{isSyncingWk ? 'Menyinkronkan...' : 'Sinkronkan ke Firebase'}</span>
             </button>
 
             <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
@@ -1936,7 +1934,7 @@ export const AdminMasterView: React.FC = () => {
                     Ubah Data Siswa & Akun Login
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Perubahan langsung disinkronkan ke Database Cloud Supabase &amp; Akun Login Murid.
+                    Perubahan langsung disinkronkan ke Database Cloud Firebase Firestore &amp; Akun Login Murid.
                   </p>
                 </div>
               </div>
@@ -3034,16 +3032,16 @@ export const AdminMasterView: React.FC = () => {
               <span>Bagikan Akun (WA / QR)</span>
             </button>
 
-            {/* Tombol Sinkronkan Siswa ke Supabase */}
+            {/* Tombol Sinkronkan Siswa ke Firebase Firestore */}
             <button
               type="button"
               disabled={isSyncingStudents}
               onClick={handleSyncStudents}
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600 bg-emerald-50 dark:bg-emerald-950/70 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900 cursor-pointer transition-colors shadow-2xs disabled:opacity-60"
-              title="Sinkronkan seluruh data murid dan akun murid ke Supabase Cloud Database"
+              title="Sinkronkan seluruh data murid dan akun murid ke Firebase Firestore Cloud Database"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncingStudents ? 'animate-spin' : ''}`} />
-              <span>{isSyncingStudents ? 'Menyinkronkan...' : 'Sinkronkan Siswa ke Supabase'}</span>
+              <span>{isSyncingStudents ? 'Menyinkronkan...' : 'Sinkronkan Siswa ke Firebase'}</span>
             </button>
           </div>
         </div>
@@ -3836,12 +3834,12 @@ export const AdminMasterView: React.FC = () => {
                 (syncRes) => {
                   if (syncRes.ok) {
                     triggerNotice(
-                      `✓ User @${unameClean} (${nameClean}) berhasil ditambahkan dan tersinkron ke Supabase!`,
+                      `✓ User @${unameClean} (${nameClean}) berhasil ditambahkan dan tersinkron ke Firebase Firestore!`,
                       'success'
                     );
                   } else {
                     triggerNotice(
-                      `⚠ User @${unameClean} tersimpan LOKAL, tetapi GAGAL masuk ke Supabase: ${syncRes.error || 'Backend tidak tersedia.'}`,
+                      `⚠ User @${unameClean} tersimpan LOKAL, tetapi GAGAL masuk ke Firebase Firestore: ${syncRes.error || 'Koneksi Firebase tidak tersedia.'}`,
                       'warning'
                     );
                   }
@@ -3850,7 +3848,7 @@ export const AdminMasterView: React.FC = () => {
               setAccountClassFilter(newAccKelas);
               setStudentClassFilter(newAccKelas);
               triggerNotice(
-                `Menyimpan user @${unameClean} (${nameClean}) ke Supabase...`,
+                `Menyimpan user @${unameClean} (${nameClean}) ke Firebase Firestore...`,
                 'success'
               );
               setNewAccName('');
@@ -3864,7 +3862,7 @@ export const AdminMasterView: React.FC = () => {
             className="p-4 bg-emerald-50/50 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 space-y-3 text-xs"
           >
             <div className="font-bold text-slate-900 dark:text-white">
-              Tambah Akun Baru (Otomatis Sinkron ke Database &amp; Supabase)
+              Tambah Akun Baru (Otomatis Sinkron ke Database &amp; Firebase Firestore)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-9 gap-2.5">
               <div className="lg:col-span-2">
@@ -4404,7 +4402,7 @@ export const AdminMasterView: React.FC = () => {
                                     triggerNotice(`Catatan: ${res.error}`);
                                   } else {
                                     triggerNotice(
-                                      `Akun @${targetUsername} berhasil diperbarui & disinkronkan ke Server & Supabase.`
+                                      `Akun @${targetUsername} berhasil diperbarui & disinkronkan ke Firebase Firestore.`
                                     );
                                   }
                                 }}
@@ -4463,15 +4461,15 @@ export const AdminMasterView: React.FC = () => {
                                     const uname = acc.username;
                                     deleteUserAccount(acc.id, (syncRes) => {
                                       if (syncRes.ok) {
-                                        triggerNotice(`✓ Akun @${uname} berhasil dihapus di sistem & Supabase.`, 'success');
+                                        triggerNotice(`✓ Akun @${uname} berhasil dihapus di sistem & Firebase Firestore.`, 'success');
                                       } else {
                                         triggerNotice(
-                                          `⚠ Akun @${uname} dihapus di LOKAL, tetapi GAGAL terhapus di Supabase: ${syncRes.error || 'Backend tidak tersedia.'}`,
+                                          `⚠ Akun @${uname} dihapus di LOKAL, tetapi GAGAL terhapus di Firebase Firestore: ${syncRes.error || 'Koneksi Firebase tidak tersedia.'}`,
                                           'warning'
                                         );
                                       }
                                     });
-                                    triggerNotice(`Menghapus akun @${uname} dari Supabase...`, 'success');
+                                    triggerNotice(`Menghapus akun @${uname} dari Firebase Firestore...`, 'success');
                                   }}
                                   className="inline-flex items-center gap-1 rounded-md border border-rose-200 dark:border-rose-900/50 px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
                                   title="Hapus Akun"
@@ -4638,13 +4636,13 @@ export const AdminMasterView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20 p-3 text-amber-900 dark:text-amber-300 space-y-1">
+              <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20 p-3 text-emerald-900 dark:text-emerald-300 space-y-1">
                 <div className="font-bold flex items-center gap-1.5 text-xs">
                   <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Syarat Koneksi Supabase pada Hosting Statis Hostinger:</span>
+                  <span>Koneksi Cloud Firebase Firestore pada Hosting Statis / Vercel:</span>
                 </div>
-                <p className="text-[11px] text-amber-800 dark:text-amber-400 leading-relaxed">
-                  Shared hosting statis Hostinger hanya menyajikan file HTML/JS dan tidak menjalankan server Node.js (<code>/api/*</code>). Agar data tersimpan langsung ke <strong>Cloud Supabase</strong> dari <code>dist.zip</code>, set variabel <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_ANON_KEY</code> (atau <code>VITE_API_BASE_URL</code> menuju backend Node.js Anda) sebelum menjalankan <code>npm run build</code>.
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-400 leading-relaxed">
+                  Hasil build statis (<code>dist.zip</code> / Vercel) langsung terhubung ke <strong>Cloud Firebase Firestore</strong> (<code>ai-studio-pantauanadabibad-86fab5d8-9ae3-4258-9dbe-40042ba9fb19</code>) melalui konfigurasi <code>firebase-applet-config.json</code> tanpa memerlukan server Node.js tambahan maupun Supabase.
                 </p>
               </div>
             </div>
@@ -4814,14 +4812,14 @@ export const AdminMasterView: React.FC = () => {
                   Hapus Semua Data Master &amp; Operasional (Reset Total)?
                 </h3>
                 <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
-                  Membersihkan seluruh database Supabase &amp; semua perangkat agar mulai bersih dari 0 (hanya akun Admin &amp; Logo Sekolah yang dipertahankan).
+                  Membersihkan seluruh database Firebase Firestore &amp; semua perangkat agar mulai bersih dari 0 (hanya akun Admin &amp; Logo Sekolah yang dipertahankan).
                 </p>
               </div>
             </div>
 
             <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 bg-rose-50/70 dark:bg-rose-950/30 rounded-xl p-3 border border-rose-200 dark:border-rose-900/50">
               <p className="font-bold text-rose-800 dark:text-rose-300">
-                Data berikut akan dihapus permanen di Server &amp; Supabase:
+                Data berikut akan dihapus permanen di Cloud Firebase Firestore:
               </p>
               <p>• Seluruh {students.length} Data Siswa &amp; {homeroomTeachers.length} Wali Kelas (Rombel)</p>
               <p>• Seluruh {accounts.filter((a) => a.role !== UserRole.ADMIN).length} Akun User non-Admin (Murid, Guru, Tim Budaya)</p>
@@ -4863,7 +4861,7 @@ export const AdminMasterView: React.FC = () => {
                 {isResettingFullMaster ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Menghapus Semua Data di Supabase...</span>
+                    <span>Menghapus Semua Data di Firebase...</span>
                   </>
                 ) : (
                   <>

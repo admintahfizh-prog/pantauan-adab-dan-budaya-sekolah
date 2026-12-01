@@ -410,6 +410,54 @@
       },
       "required": ["id", "targetRole", "title", "message", "type", "createdAt", "read"]
     },
+    "ReportOverride": {
+      "title": "ReportOverride",
+      "description": "Per-student overrides and leger scores for Adab, Ibadah, Tahfizh, and practical prayer scores",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "description": "Target student ID"
+        },
+        "useManualPraktikIbadah": {
+          "type": "boolean",
+          "description": "Whether practical prayer grades use manual Leger Praktik Ibadah input"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of last update"
+        }
+      },
+      "required": ["studentId"]
+    },
+    "WaAttendanceLog": {
+      "title": "WaAttendanceLog",
+      "description": "WhatsApp attendance dispatch history record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Log ID"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Student ID"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date YYYY-MM-DD"
+        },
+        "session": {
+          "type": "string",
+          "description": "Attendance session identifier"
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "Dispatch ISO timestamp"
+        }
+      },
+      "required": ["id", "studentId", "date"]
+    },
     "TestConnection": {
       "title": "TestConnection",
       "description": "Heartbeat and connection test record",
@@ -468,6 +516,10 @@
       "schema": "AttendanceRecord",
       "description": "Daily student school and prayer attendance"
     },
+    "/waAttendanceLogs/{logId}": {
+      "schema": "WaAttendanceLog",
+      "description": "WhatsApp notification logs for student attendance"
+    },
     "/calendarEvents/{eventId}": {
       "schema": "CalendarEvent",
       "description": "Islamic calendar and school agenda items"
@@ -475,6 +527,10 @@
     "/notifications/{notificationId}": {
       "schema": "Notification",
       "description": "Notification and alert queue"
+    },
+    "/reportOverrides/{studentId}": {
+      "schema": "ReportOverride",
+      "description": "Leger Adab, Leger Praktik Ibadah, and Tahfizh report card overrides per student"
     },
     "/test/{testId}": {
       "schema": "TestConnection",

@@ -272,11 +272,11 @@ export const SecurityAndSyncView: React.FC = () => {
       const res = await syncAllDataNow();
       if (res.cloudSynced) {
         showToast(
-          `✓ Sinkronisasi Lengkap Berhasil! ${res.totalAccounts} Akun User, ${res.totalStudents} Siswa, ${res.totalTeachers} Wali Kelas & ${res.cloudCount} data Cloud Supabase tersinkron.`
+          `✓ Sinkronisasi Lengkap Berhasil! ${res.totalAccounts} Akun User, ${res.totalStudents} Siswa, ${res.totalTeachers} Wali Kelas & ${res.cloudCount} data Cloud Firebase Firestore tersinkron.`
         );
       } else {
         showToast(
-          `⚠ Sinkronisasi Lokal selesai (${res.totalAccounts} User, ${res.totalStudents} Siswa), tetapi GAGAL masuk ke Supabase: ${res.error || 'Server API / Supabase belum terhubung.'}`
+          `⚠ Sinkronisasi Lokal selesai (${res.totalAccounts} User, ${res.totalStudents} Siswa), tetapi GAGAL masuk ke Firebase Firestore: ${res.error || 'Koneksi Firebase belum tersedia.'}`
         );
       }
     } catch (err) {
@@ -292,10 +292,10 @@ export const SecurityAndSyncView: React.FC = () => {
       const res = await pullAllDataFromFirestore();
       if (res.success) {
         showToast(
-          `✓ Pengambilan Data Berhasil! ${res.count} data dari Cloud Supabase disinkronkan ke perangkat ini.`
+          `✓ Pengambilan Data Berhasil! ${res.count} data dari Cloud Firebase Firestore disinkronkan ke perangkat ini.`
         );
       } else {
-        showToast(`⚠ Gagal menarik data dari Cloud Supabase: ${res.error || 'Server API / Supabase tidak tersedia.'}`);
+        showToast(`⚠ Gagal menarik data dari Cloud Firebase Firestore: ${res.error || 'Koneksi Firebase tidak tersedia.'}`);
       }
     } catch (err) {
       showToast('Gagal mengambil data dari cloud: ' + String(err));
@@ -309,10 +309,10 @@ export const SecurityAndSyncView: React.FC = () => {
       {/* Header */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-5">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Enkripsi Data Siswa (AES-256-GCM), Sinkronisasi Google Drive &amp; Cloud Supabase
+          Enkripsi Data Siswa (AES-256-GCM), Sinkronisasi Google Drive &amp; Cloud Firebase Firestore
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Keamanan informasi pribadi siswa (NISN, catatan ibadah, nilai raport) dengan Web Crypto API, cadangan Google Drive &amp; database Cloud Supabase realtime.
+          Keamanan informasi pribadi siswa (NISN, catatan ibadah, nilai raport) dengan Web Crypto API, cadangan Google Drive &amp; database Cloud Firebase Firestore realtime.
         </p>
       </div>
 
@@ -330,10 +330,10 @@ export const SecurityAndSyncView: React.FC = () => {
         </div>
       )}
 
-      {/* SECTION SUPABASE CLOUD DATABASE */}
+      {/* SECTION FIREBASE CLOUD FIRESTORE DATABASE */}
       <div
         className={`rounded-2xl border-2 p-5 sm:p-6 shadow-md space-y-4 ${
-          firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+          firebaseSyncStatus === 'error'
             ? 'border-rose-400/50 bg-gradient-to-br from-rose-50/60 via-white to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-rose-950/20'
             : 'border-emerald-500/30 bg-gradient-to-br from-emerald-50/60 via-white to-teal-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/20'
         }`}
@@ -342,7 +342,7 @@ export const SecurityAndSyncView: React.FC = () => {
           <div className="flex items-center gap-3">
             <div
               className={`w-12 h-12 rounded-2xl text-white flex items-center justify-center shadow-md shrink-0 ${
-                firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+                firebaseSyncStatus === 'error'
                   ? 'bg-rose-600 shadow-rose-600/20'
                   : 'bg-emerald-600 shadow-emerald-600/20'
               }`}
@@ -352,48 +352,57 @@ export const SecurityAndSyncView: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  Database Cloud Supabase (PostgreSQL)
+                  Database Cloud Firebase Firestore
                 </h2>
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                    firebaseSyncStatus === 'connected' && syncTransportMode !== 'no-backend' && pendingSyncCount === 0
+                    firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore' && pendingSyncCount === 0
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
                       : firebaseSyncStatus === 'syncing' || pendingSyncCount > 0
                       ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
-                      : firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+                      : firebaseSyncStatus === 'error'
                       ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300'
                       : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      firebaseSyncStatus === 'connected' && syncTransportMode !== 'no-backend' && pendingSyncCount === 0
+                      firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore' && pendingSyncCount === 0
                         ? 'bg-emerald-500 animate-pulse'
                         : firebaseSyncStatus === 'syncing' || pendingSyncCount > 0
                         ? 'bg-amber-500 animate-pulse'
-                        : firebaseSyncStatus === 'error' || syncTransportMode === 'no-backend'
+                        : firebaseSyncStatus === 'error'
                         ? 'bg-rose-500'
                         : 'bg-slate-400'
                     }`}
                   />
-                  {syncTransportMode === 'no-backend'
-                    ? 'Belum Terhubung (/api & Anon Key)'
-                    : firebaseSyncStatus === 'error'
-                    ? 'Supabase: Gagal Terhubung'
+                  {firebaseSyncStatus === 'error'
+                    ? 'Firebase: Gagal Terhubung'
                     : firebaseSyncStatus === 'syncing'
-                    ? 'Supabase: Sedang Sinkronisasi...'
-                    : firebaseSyncStatus === 'offline' || !isOnline
-                    ? 'Supabase: Perangkat Offline'
+                    ? 'Firebase: Sedang Sinkronisasi...'
+                    : firebaseSyncStatus === 'offline' || syncTransportMode === 'offline' || !isOnline
+                    ? 'Firebase: Perangkat Offline'
                     : pendingSyncCount > 0
-                    ? `Supabase: ${pendingSyncCount} Antrean Belum Terkirim`
-                    : `Supabase: Terhubung (${syncTransportMode === 'supabase-direct' ? 'Supabase Direct' : 'via Server API'})`}
+                    ? `Firebase: ${pendingSyncCount} Antrean Belum Terkirim`
+                    : 'Firebase Firestore: Terhubung (Aktif)'}
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  Firebase: Terputus (Dinonaktifkan)
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                  Supabase: Dinonaktifkan
                 </span>
+                {firebaseUser && (
+                  <button
+                    type="button"
+                    onClick={signOutFirebase}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300 hover:bg-sky-200 cursor-pointer"
+                    title="Keluar dari akun Google Firebase Auth"
+                  >
+                    <LogOut className="w-3 h-3" />
+                    <span>{firebaseUser.email || 'Google Auth'}</span>
+                  </button>
+                )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
-                Project: <span className="font-semibold text-slate-800 dark:text-slate-200">zuevvzjpalncxsabsrvs.supabase.co</span> · Transport: <span className="font-semibold">{syncTransportMode}</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono break-all">
+                Project: <span className="font-semibold text-slate-800 dark:text-slate-200">gen-lang-client-0142563430</span> · Database ID: <span className="font-semibold text-emerald-700 dark:text-emerald-400">{firebaseDatabaseId}</span> · Transport: <span className="font-semibold">{syncTransportMode}</span>
               </p>
             </div>
           </div>
@@ -406,7 +415,7 @@ export const SecurityAndSyncView: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-bold shadow-sm shadow-emerald-700/20 cursor-pointer transition-all disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isFirebaseSyncing ? 'animate-spin' : ''}`} />
-              <span>{isFirebaseSyncing ? 'Menyinkronkan...' : 'Sinkronkan ke Supabase Sekarang'}</span>
+              <span>{isFirebaseSyncing ? 'Menyinkronkan...' : 'Sinkronkan ke Firebase Sekarang'}</span>
             </button>
 
             <button
@@ -421,20 +430,20 @@ export const SecurityAndSyncView: React.FC = () => {
           </div>
         </div>
 
-        {(lastSyncError || pendingSyncCount > 0 || syncTransportMode === 'no-backend') && (
+        {(lastSyncError || pendingSyncCount > 0 || syncTransportMode === 'offline') && (
           <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="space-y-1">
               <div className="font-bold flex items-center gap-1.5 text-rose-800 dark:text-rose-300">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>
                   {pendingSyncCount > 0
-                    ? `${pendingSyncCount} perubahan lokal masih menunggu masuk ke Supabase.`
-                    : 'Koneksi Backend / Supabase Direct belum aktif.'}
+                    ? `${pendingSyncCount} perubahan lokal masih menunggu masuk ke Firebase Firestore.`
+                    : 'Koneksi Firebase Firestore sedang offline / terkendala.'}
                 </span>
               </div>
               <p className="text-[11px] leading-relaxed">
                 {lastSyncError ||
-                  'Pastikan server Express (/api/*) berjalan atau set VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY sebelum build.'}
+                  'Pastikan perangkat terhubung internet dan aturan keamanan Firestore (Security Rules) mengizinkan akses baca/tulis.'}
               </p>
             </div>
             {pendingSyncCount > 0 && (
@@ -446,9 +455,9 @@ export const SecurityAndSyncView: React.FC = () => {
                   try {
                     const res = await flushPendingSyncs();
                     if (res.success) {
-                      showToast(`✓ Berhasil menyinkronkan ${res.syncedCount} perubahan tertunda ke Supabase!`);
+                      showToast(`✓ Berhasil menyinkronkan ${res.syncedCount} perubahan tertunda ke Firebase Firestore!`);
                     } else {
-                      showToast(`⚠ Gagal flush antrean: ${res.error || 'Server belum terhubung.'}`);
+                      showToast(`⚠ Gagal flush antrean: ${res.error || 'Firebase belum terhubung.'}`);
                     }
                   } finally {
                     setIsFlushingPending(false);
@@ -505,7 +514,7 @@ export const SecurityAndSyncView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            Aturan Keamanan (Row-Level Security / RLS Supabase) terverifikasi & melindungi privasi data siswa Al Azhar 21.
+            Aturan Keamanan (Firebase Firestore Security Rules) terverifikasi &amp; melindungi privasi data siswa Al Azhar 21.
           </span>
           <span className="font-mono text-[11px] mt-1 sm:mt-0">
             {lastSyncTime ? `Sinkron terakhir: ${lastSyncTime}` : 'Siap sinkronisasi'}
