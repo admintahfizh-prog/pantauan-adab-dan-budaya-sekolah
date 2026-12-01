@@ -313,7 +313,7 @@ const F4PrintStandaloneInner: React.FC = () => {
       <div className="mt-6 flex justify-center px-4">
         {payload ? (
           <div
-            className={`w-[215mm] min-h-[330mm] max-h-[330mm] bg-white text-black shadow-2xl overflow-hidden box-border transition-opacity duration-150 ${
+            className={`w-[215mm] h-[330mm] min-h-[330mm] max-h-[330mm] bg-white text-black shadow-2xl overflow-hidden box-border transition-opacity duration-150 ${
               isHydratingStudent ? 'opacity-60' : 'opacity-100'
             }`}
             dangerouslySetInnerHTML={{ __html: payload.html }}

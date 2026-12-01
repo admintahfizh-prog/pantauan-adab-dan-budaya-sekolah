@@ -1386,7 +1386,7 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
     @page { size: 215mm 330mm; margin: 0mm; }
     body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; color: #000; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .no-print { display: none !important; }
-    .report-safe-zone { padding: 14mm 18mm !important; }
+    .report-safe-zone { padding: 28mm 28mm !important; box-sizing: border-box !important; }
   </style>
 </head>
 <body onload="window.print()">
@@ -3867,12 +3867,12 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
           )}
 
           {/* =================================================================
-              A4 SHEET: LAPORAN PELAKSANAAN BUDAYA SEKOLAH (EXACT PDF MATCH)
+              F4 SHEET: LAPORAN PELAKSANAAN BUDAYA SEKOLAH (215mm x 330mm)
               ================================================================= */}
-          <div className="flex justify-center">
+          <div className="w-full overflow-x-auto pb-2">
             <div
               id="alazhar-budaya-report-sheet"
-              className="print-only-sheet report-safe-zone relative w-full max-w-[215mm] min-h-[330mm] bg-white text-black shadow-xl border border-neutral-200 select-text overflow-hidden box-border"
+              className="print-only-sheet report-safe-zone mx-auto relative w-[215mm] min-w-[215mm] h-[330mm] min-h-[330mm] max-h-[330mm] shrink-0 bg-white text-black shadow-xl ring-1 ring-neutral-200 select-text overflow-hidden box-border"
             >
               {/* Floating Top-Right 'Cetak Print' & 'Cetak PDF' Quick Action Bar inside Preview Sheet (Hidden on Print via .no-print) */}
               <div className="no-print absolute top-3 right-3 z-30 flex items-center gap-2">
@@ -3905,7 +3905,7 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
                         <img
                           src={schoolSettings.logoAlAzharUrl}
                           alt="Logo Sekolah"
-                          className="w-[78px] h-[78px] object-contain mx-auto"
+                          className="w-[84px] h-[84px] object-contain mx-auto"
                         />
                         <div className="no-print mt-1 flex items-center gap-1.5">
                           <label className="inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer">
@@ -3980,53 +3980,53 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
 
                   {/* TITLE BLOCK MATCHING PDF PAGE 1 */}
                   <div className="text-center space-y-0.5 mb-5">
-                    <h2 className="text-sm sm:text-[15px] font-extrabold tracking-wide text-black uppercase leading-snug">
+                    <h2 className="text-[15px] font-extrabold tracking-wide text-black uppercase leading-snug">
                       LAPORAN PELAKSANAAN BUDAYA SEKOLAH
                     </h2>
-                    <h3 className="text-sm sm:text-[15px] font-extrabold tracking-wide text-black uppercase leading-snug">
+                    <h3 className="text-[15px] font-extrabold tracking-wide text-black uppercase leading-snug">
                       {schoolSettings.schoolName}
                     </h3>
-                    <div className="text-sm sm:text-[14.5px] font-extrabold text-black leading-snug">
+                    <div className="text-[14.5px] font-extrabold text-black leading-snug">
                       Tahun Ajaran {schoolSettings.tahunPelajaran}
                     </div>
                   </div>
 
                   {/* STUDENT IDENTITY METADATA */}
-                  <div className="mb-4 text-xs sm:text-[12px] space-y-1 max-w-xl">
+                  <div className="mb-4 text-[12px] space-y-1 max-w-xl">
                     <div className="grid grid-cols-12 items-baseline">
-                      <div className="col-span-4 sm:col-span-3 text-black">Nama Murid</div>
+                      <div className="col-span-3 text-black">Nama Murid</div>
                       <div className="col-span-1 text-center">:</div>
-                      <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                      <div className="col-span-8 font-bold text-black">
                         {activeStudent.name}
                       </div>
                     </div>
                     <div className="grid grid-cols-12 items-baseline">
-                      <div className="col-span-4 sm:col-span-3 text-black">
+                      <div className="col-span-3 text-black">
                         No. Induk / NISN
                       </div>
                       <div className="col-span-1 text-center">:</div>
-                      <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                      <div className="col-span-8 font-bold text-black">
                         {activeStudent.nis} / {activeStudent.nisn}
                       </div>
                     </div>
                     <div className="grid grid-cols-12 items-baseline">
-                      <div className="col-span-4 sm:col-span-3 text-black">Kelas</div>
+                      <div className="col-span-3 text-black">Kelas</div>
                       <div className="col-span-1 text-center">:</div>
-                      <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                      <div className="col-span-8 font-bold text-black">
                         {activeStudent.kelas}
                       </div>
                     </div>
                     <div className="grid grid-cols-12 items-baseline">
-                      <div className="col-span-4 sm:col-span-3 text-black">Semester</div>
+                      <div className="col-span-3 text-black">Semester</div>
                       <div className="col-span-1 text-center">:</div>
-                      <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                      <div className="col-span-8 font-bold text-black">
                         {schoolSettings.semester}
                       </div>
                     </div>
                   </div>
 
                   {/* INTRODUCTORY PARAGRAPH MATCHING PDF */}
-                  <p className="text-xs sm:text-[12px] text-black leading-relaxed text-justify mb-4">
+                  <p className="text-[12px] text-black leading-relaxed text-justify mb-4">
                     Berdasarkan laporan pelaksanaan budaya sekolah yang dijalankan oleh murid SMP Islam Al Azhar 21 Sukoharjo selama semester{' '}
                     {schoolSettings.semester.toLowerCase().includes('dua') ||
                     schoolSettings.semester.includes('2')
@@ -4128,12 +4128,12 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
                   <div className="flex flex-col items-center">
                     <div>Mengetahui,</div>
                     <div>Kepala SMP Islam Al Azhar 21</div>
-                    <div className="h-16 flex items-center justify-center my-1">
+                    <div className="h-14 flex items-center justify-center my-1">
                       {schoolSettings.principalSignatureUrl ? (
                         <img
                           src={schoolSettings.principalSignatureUrl}
                           alt="TTD Kepala Sekolah"
-                          className="max-h-14 max-w-[150px] object-contain mx-auto"
+                          className="max-h-12 max-w-[140px] object-contain mx-auto"
                         />
                       ) : !isStudentRole ? (
                         <label className="no-print inline-flex items-center gap-1 rounded border border-dashed border-slate-300 px-2.5 py-1 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer">
@@ -4165,11 +4165,11 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
 
                   {/* Right: Koordinator Budaya Sekolah */}
                   <div className="flex flex-col items-center">
-                    <div className="flex items-center justify-center gap-1.5">
+                    <div className="relative inline-flex items-center justify-center">
                       <span>{schoolSettings.reportPlaceDate}</span>
                       {!isStudentRole && (
                         <label
-                          className="no-print inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                          className="no-print absolute left-full top-1/2 -translate-y-1/2 ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
                           title="Klik untuk ubah tanggal raport"
                         >
                           <Calendar className="w-2.5 h-2.5" />
@@ -4192,7 +4192,7 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
                       )}
                     </div>
                     <div>Koordinator Budaya Sekolah</div>
-                    <div className="h-16 flex items-center justify-center my-1">
+                    <div className="h-14 flex items-center justify-center my-1">
                       {schoolSettings.budayaCoordinatorSignatureUrl ||
                       schoolSettings.coordinatorSignatureUrl ? (
                         <img
@@ -4201,7 +4201,7 @@ export const BudayaSekolahView: React.FC<BudayaSekolahViewProps> = ({
                             schoolSettings.coordinatorSignatureUrl
                           }
                           alt="TTD Koordinator Budaya Sekolah"
-                          className="max-h-14 max-w-[150px] object-contain mx-auto"
+                          className="max-h-12 max-w-[140px] object-contain mx-auto"
                         />
                       ) : !isStudentRole ? (
                         <label className="no-print inline-flex items-center gap-1 rounded border border-dashed border-slate-300 px-2.5 py-1 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer">

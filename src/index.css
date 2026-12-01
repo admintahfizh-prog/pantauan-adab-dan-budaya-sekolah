@@ -163,7 +163,8 @@
 }
 
 .report-safe-zone {
-  padding: 18mm 20mm !important;
+  padding: 28mm 28mm !important;
+  box-sizing: border-box !important;
 }
 
 @media screen {
@@ -458,6 +459,7 @@
   }
 
   .report-safe-zone {
-    padding: 12mm 16mm !important;
+    padding: 28mm 28mm !important;
+    box-sizing: border-box !important;
   }
 }

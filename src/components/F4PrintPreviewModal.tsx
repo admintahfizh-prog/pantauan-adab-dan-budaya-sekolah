@@ -452,9 +452,10 @@ export const F4PrintPreviewModal: React.FC<F4PrintPreviewModalProps> = ({
         >
           <div
             style={{
-              width: `${f4WidthPx}px`,
-              minHeight: `${f4HeightPx}px`,
-              maxHeight: `${f4HeightPx}px`,
+              width: '215mm',
+              height: '330mm',
+              minHeight: '330mm',
+              maxHeight: '330mm',
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
             }}
@@ -464,7 +465,7 @@ export const F4PrintPreviewModal: React.FC<F4PrintPreviewModalProps> = ({
           >
             {previewHtml ? (
               <div
-                className="w-full h-full"
+                className="w-[215mm] h-[330mm]"
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             ) : (

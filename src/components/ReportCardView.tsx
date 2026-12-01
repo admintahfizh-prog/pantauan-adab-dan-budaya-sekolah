@@ -666,7 +666,7 @@ export const ReportCardView: React.FC = () => {
     @page { size: 215mm 330mm; margin: 0mm; }
     body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; color: #000; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .no-print { display: none !important; }
-    .report-safe-zone { padding: 14mm 18mm !important; }
+    .report-safe-zone { padding: 28mm 28mm !important; box-sizing: border-box !important; }
   </style>
 </head>
 <body onload="window.print()">
@@ -1808,16 +1808,16 @@ export const ReportCardView: React.FC = () => {
         </div>
       )}
 
-      {/* =====================================================================
-          A4 REPORT CARD SHEET
-          - Proportional A4 aspect ratio (210mm x 297mm)
-          - .report-safe-zone guarantees >= 1cm (10mm) clearance inside the border
-            so logos, Bismillah, table, and text NEVER touch the border!
+          {/* =====================================================================
+          F4 REPORT CARD SHEET (215mm x 330mm)
+          - Fixed F4 millimeter dimensions ensure preview & print match 1:1
+          - Border is inset 4mm from paper edges; .report-safe-zone (28mm)
+            keeps logos, tables, and NIK cleanly centered with generous margin
           ===================================================================== */}
-      <div className="flex justify-center relative">
+      <div className="w-full overflow-x-auto pb-2 relative">
         <div
           id="alazhar-report-sheet"
-          className="print-only-sheet report-safe-zone relative w-full max-w-[215mm] min-h-[330mm] bg-white text-black shadow-xl border border-neutral-200 select-text overflow-hidden box-border"
+          className="print-only-sheet report-safe-zone mx-auto relative w-[215mm] min-w-[215mm] h-[330mm] min-h-[330mm] max-h-[330mm] shrink-0 bg-white text-black shadow-xl ring-1 ring-neutral-200 select-text overflow-hidden box-border"
         >
           {/* Floating Top-Right 'Cetak PDF' & 'Kirim WA' Quick Action Bar inside Preview Sheet (Hidden on Print via .no-print) */}
           <div className="no-print absolute top-3 right-3 z-30 flex items-center gap-2">
@@ -1853,30 +1853,36 @@ export const ReportCardView: React.FC = () => {
               <span>{isGeneratingPdf ? 'Membuat PDF...' : 'Cetak PDF'}</span>
             </button>
           </div>
-          {/* Uploaded Border Image Overlay (Positioned at sheet edge while content is inset by >= 20mm / 1cm+ inside border) */}
+          {/* Uploaded Border Image Overlay (4mm margin from F4 paper edge; content inset 28mm inside paper) */}
           {schoolSettings.reportBorderImageUrl && (
             <img
               src={schoolSettings.reportBorderImageUrl}
               alt="Border Raport"
-              className="pointer-events-none absolute inset-0 w-full h-full object-fill z-0"
+              style={{
+                top: '4mm',
+                left: '4mm',
+                width: 'calc(100% - 8mm)',
+                height: 'calc(100% - 8mm)',
+              }}
+              className="pointer-events-none absolute object-fill z-0"
             />
           )}
 
-          {/* Main Proportional Report Card Content (Guaranteed >= 1cm gap from border on all sides) */}
+          {/* Main Proportional Report Card Content (Generous clearance from decorative border on all 4 sides) */}
           <div className="relative z-10 flex flex-col justify-between h-full">
             <div>
               {/* TOP HEADER: Left Uploaded Logo Al Azhar — Center Uploaded Bismillah — Right Uploaded Logo Yayasan */}
-              <div className="grid grid-cols-12 items-center gap-3 mb-3 min-h-[72px] px-1">
-                {/* Left Slot: Uploaded Logo Al Azhar (Proportional 72x72px) */}
+              <div className="grid grid-cols-12 items-center gap-3 mb-2.5 min-h-[80px]">
+                {/* Left Slot: Uploaded Logo Al Azhar (Proportional 80x80px) */}
                 <div className="col-span-3 flex justify-start items-center">
                   {schoolSettings.logoAlAzharUrl ? (
                     <img
                       src={schoolSettings.logoAlAzharUrl}
                       alt="Logo Al Azhar"
-                      className="w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] object-contain"
+                      className="w-[80px] h-[80px] object-contain"
                     />
                   ) : !isStudentRole ? (
-                    <label className="no-print flex flex-col items-center justify-center w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer text-center p-1">
+                    <label className="no-print flex flex-col items-center justify-center w-[80px] h-[80px] rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer text-center p-1">
                       <Upload className="w-3.5 h-3.5 mb-0.5" />
                       <span>Logo Al Azhar</span>
                       <input
@@ -1897,7 +1903,7 @@ export const ReportCardView: React.FC = () => {
                     <img
                       src={schoolSettings.bismillahImageUrl}
                       alt="Bismillah"
-                      className="max-h-11 sm:max-h-13 max-w-full object-contain mx-auto"
+                      className="max-h-[56px] max-w-full object-contain mx-auto"
                     />
                   ) : !isStudentRole ? (
                     <label className="no-print inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-[11px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer">
@@ -1919,16 +1925,16 @@ export const ReportCardView: React.FC = () => {
                   ) : null}
                 </div>
 
-                {/* Right Slot: Uploaded Logo Yayasan (Proportional 72x72px) */}
+                {/* Right Slot: Uploaded Logo Yayasan (Proportional 80x80px) */}
                 <div className="col-span-3 flex justify-end items-center">
                   {schoolSettings.logoYayasanUrl ? (
                     <img
                       src={schoolSettings.logoYayasanUrl}
                       alt="Logo Yayasan"
-                      className="w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] object-contain"
+                      className="w-[80px] h-[80px] object-contain"
                     />
                   ) : !isStudentRole ? (
-                    <label className="no-print flex flex-col items-center justify-center w-[64px] h-[64px] sm:w-[72px] sm:h-[72px] rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer text-center p-1">
+                    <label className="no-print flex flex-col items-center justify-center w-[80px] h-[80px] rounded-lg border border-dashed border-slate-300 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer text-center p-1">
                       <Upload className="w-3.5 h-3.5 mb-0.5" />
                       <span>Logo Yayasan</span>
                       <input
@@ -1945,58 +1951,58 @@ export const ReportCardView: React.FC = () => {
               </div>
 
               {/* REPORT TITLE BLOCK */}
-              <div className="text-center space-y-0.5 mb-4">
-                <h2 className="text-base sm:text-[16px] font-extrabold tracking-wide text-black uppercase leading-snug">
+              <div className="text-center space-y-0.5 mb-3">
+                <h2 className="text-[15.5px] font-extrabold tracking-wide text-black uppercase leading-snug">
                   LAPORAN ADAB DAN IBADAH HARIAN
                 </h2>
-                <h3 className="text-sm sm:text-[14.5px] font-extrabold tracking-wide text-black uppercase leading-snug">
+                <h3 className="text-[14px] font-extrabold tracking-wide text-black uppercase leading-snug">
                   {schoolSettings.schoolName}
                 </h3>
                 <div className="pt-1 flex justify-center">
-                  <div className="border border-neutral-700 px-8 sm:px-10 py-0.5 text-xs sm:text-[12.5px] font-bold text-black uppercase">
+                  <div className="border border-neutral-700 px-9 py-0.5 text-[12px] font-bold text-black uppercase">
                     SEMESTER : {selectedSemester.toUpperCase()}
                   </div>
                 </div>
-                <div className="text-xs font-bold text-black pt-0.5">
+                <div className="text-[11.5px] font-bold text-black pt-0.5">
                   Tahun Ajaran {schoolSettings.tahunPelajaran}
                 </div>
               </div>
 
               {/* STUDENT IDENTITY METADATA */}
-              <div className="mb-3.5 text-xs sm:text-[12px] space-y-1">
+              <div className="mb-2.5 text-[11.5px] space-y-0.5">
                 <div className="grid grid-cols-12 items-baseline">
-                  <div className="col-span-4 sm:col-span-3 text-black">Nama</div>
+                  <div className="col-span-3 text-black">Nama</div>
                   <div className="col-span-1 text-center font-bold">:</div>
-                  <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                  <div className="col-span-8 font-bold text-black">
                     {activeStudent.name}
                   </div>
                 </div>
                 <div className="grid grid-cols-12 items-baseline">
-                  <div className="col-span-4 sm:col-span-3 text-black">No. Induk / NISN</div>
+                  <div className="col-span-3 text-black">No. Induk / NISN</div>
                   <div className="col-span-1 text-center font-bold">:</div>
-                  <div className="col-span-7 sm:col-span-8 font-bold font-mono text-black">
+                  <div className="col-span-8 font-bold font-mono text-black">
                     {activeStudent.nis} / {activeStudent.nisn}
                   </div>
                 </div>
                 <div className="grid grid-cols-12 items-baseline">
-                  <div className="col-span-4 sm:col-span-3 text-black">Kelas</div>
+                  <div className="col-span-3 text-black">Kelas</div>
                   <div className="col-span-1 text-center font-bold">:</div>
-                  <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                  <div className="col-span-8 font-bold text-black">
                     {activeStudent.kelas}
                   </div>
                 </div>
                 <div className="grid grid-cols-12 items-baseline">
-                  <div className="col-span-4 sm:col-span-3 text-black">Term</div>
+                  <div className="col-span-3 text-black">Term</div>
                   <div className="col-span-1 text-center font-bold">:</div>
-                  <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                  <div className="col-span-8 font-bold text-black">
                     {activeStudent.term || schoolSettings.defaultTerm}
                   </div>
                 </div>
                 {activeHomeroom && (
                   <div className="grid grid-cols-12 items-baseline">
-                    <div className="col-span-4 sm:col-span-3 text-black">Wali Kelas</div>
+                    <div className="col-span-3 text-black">Wali Kelas</div>
                     <div className="col-span-1 text-center font-bold">:</div>
-                    <div className="col-span-7 sm:col-span-8 font-bold text-black">
+                    <div className="col-span-8 font-bold text-black">
                       {activeHomeroom.name}
                     </div>
                   </div>
@@ -2007,10 +2013,10 @@ export const ReportCardView: React.FC = () => {
                   SECTION I. ADAB — 7-ROW ADAB ASSESSMENT TABLE
                   =============================================================== */}
               <div>
-                <div className="text-xs sm:text-[12.5px] font-bold text-black mb-1.5">
+                <div className="text-[12px] font-bold text-black mb-1">
                   I. Adab
                 </div>
-                <table className="w-full border-collapse border-[1.5px] border-black text-xs sm:text-[12px]">
+                <table className="w-full border-collapse border-[1.5px] border-black text-[11.5px]">
                   <thead>
                     <tr className="bg-[#D9D9D9] text-black font-bold">
                       <th className="border-[1.5px] border-black py-1.5 px-2 text-center w-[7%]">
@@ -2029,7 +2035,7 @@ export const ReportCardView: React.FC = () => {
                   </thead>
                   <tbody>
                     {rows.map((row) => (
-                      <tr key={row.no} className="h-8">
+                      <tr key={row.no} className="h-7">
                         <td className="border-[1.5px] border-black px-2 py-1 text-center font-medium text-black">
                           {row.no}
                         </td>
@@ -2049,7 +2055,7 @@ export const ReportCardView: React.FC = () => {
               </div>
 
               {/* KETERANGAN BLOCK */}
-              <div className="mt-2.5 text-[11px] text-black space-y-0.5">
+              <div className="mt-2 text-[10.5px] text-black space-y-0.5">
                 <div className="italic">Keterangan:</div>
                 <div className="grid grid-cols-12 max-w-[200px]">
                   <span className="col-span-2">A</span>
@@ -2068,16 +2074,16 @@ export const ReportCardView: React.FC = () => {
               {/* ===============================================================
                   SECTION II. IBADAH — PRAKTIK IBADAH
                   =============================================================== */}
-              <div className="mt-4">
-                <div className="text-xs sm:text-[12.5px] font-bold text-black mb-1.5">
+              <div className="mt-3">
+                <div className="text-[12px] font-bold text-black mb-1">
                   II. Ibadah
                 </div>
-                <table className="w-full border-collapse border-[1.5px] border-black text-xs sm:text-[12px]">
+                <table className="w-full border-collapse border-[1.5px] border-black text-[11.5px]">
                   <thead>
                     <tr className="text-black font-bold">
                       <th
                         rowSpan={2}
-                        className="border-[1.5px] border-black py-2 px-3 text-center align-middle w-[68%]"
+                        className="border-[1.5px] border-black py-1.5 px-3 text-center align-middle w-[68%]"
                       >
                         Praktik Ibadah
                       </th>
@@ -2099,7 +2105,7 @@ export const ReportCardView: React.FC = () => {
                   </thead>
                   <tbody>
                     {praktikIbadahRows.map((item) => (
-                      <tr key={item.key} className="h-8">
+                      <tr key={item.key} className="h-7">
                         <td className="border-[1.5px] border-black px-2.5 py-1 text-left text-black">
                           {item.label}
                         </td>
@@ -2117,17 +2123,17 @@ export const ReportCardView: React.FC = () => {
             </div>
 
             {/* SIGNATURES SECTION (With Uploaded Principal & Coordinator Signatures) */}
-            <div className="mt-6 mb-1 grid grid-cols-2 gap-6 text-center text-xs text-black">
+            <div className="mt-4 grid grid-cols-2 gap-6 text-center text-[11.5px] text-black">
               {/* Left: Principal */}
               <div className="flex flex-col items-center">
                 <div>Mengetahui,</div>
                 <div>Kepala SMP Islam Al Azhar 21 Sukoharjo</div>
-                <div className="h-16 flex items-center justify-center my-1">
+                <div className="h-14 flex items-center justify-center my-1">
                   {schoolSettings.principalSignatureUrl ? (
                     <img
                       src={schoolSettings.principalSignatureUrl}
                       alt="TTD Kepala Sekolah"
-                      className="max-h-14 max-w-[150px] object-contain mx-auto"
+                      className="max-h-12 max-w-[140px] object-contain mx-auto"
                     />
                   ) : !isStudentRole ? (
                     <label className="no-print inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer">
@@ -2156,11 +2162,11 @@ export const ReportCardView: React.FC = () => {
 
               {/* Right: Adab Program Coordinator */}
               <div className="flex flex-col items-center">
-                <div className="flex items-center justify-center gap-1.5">
+                <div className="relative inline-flex items-center justify-center">
                   <span>{schoolSettings.reportPlaceDate}</span>
                   {!isStudentRole && (
                     <label
-                      className="no-print inline-flex items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                      className="no-print absolute left-full top-1/2 -translate-y-1/2 ml-2 inline-flex items-center gap-1 whitespace-nowrap rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
                       title="Klik untuk ubah tanggal raport"
                     >
                       <Calendar className="w-2.5 h-2.5" />
@@ -2185,12 +2191,12 @@ export const ReportCardView: React.FC = () => {
                   )}
                 </div>
                 <div>Koordinator Program Adab</div>
-                <div className="h-16 flex items-center justify-center my-1">
+                <div className="h-14 flex items-center justify-center my-1">
                   {schoolSettings.coordinatorSignatureUrl ? (
                     <img
                       src={schoolSettings.coordinatorSignatureUrl}
                       alt="TTD Koordinator Program Adab"
-                      className="max-h-14 max-w-[150px] object-contain mx-auto"
+                      className="max-h-12 max-w-[140px] object-contain mx-auto"
                     />
                   ) : !isStudentRole ? (
                     <label className="no-print inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-[10px] text-slate-400 hover:border-emerald-600 hover:text-emerald-700 cursor-pointer">
