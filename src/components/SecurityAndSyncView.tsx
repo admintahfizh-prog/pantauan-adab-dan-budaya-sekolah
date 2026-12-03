@@ -24,6 +24,7 @@ import {
   EncryptedPayload,
   encryptStudentData,
 } from '../utils/cryptoVault';
+import { getMysqlApiBaseUrl, setMysqlApiBaseUrl } from '../lib/mysqlSync';
 
 export const SecurityAndSyncView: React.FC = () => {
   const {
@@ -44,16 +45,12 @@ export const SecurityAndSyncView: React.FC = () => {
     driveSyncRecords,
     addDriveSyncRecord,
     importFullStateBackup,
-    firebaseUser,
     firebaseSyncStatus,
-    firebaseDatabaseId,
     lastSyncTime,
     syncTransportMode,
     lastSyncError,
     pendingSyncCount,
     flushPendingSyncs,
-    signInWithGoogle,
-    signOutFirebase,
     syncAllDataNow,
     pullAllDataFromFirestore,
   } = useApp();
@@ -66,6 +63,7 @@ export const SecurityAndSyncView: React.FC = () => {
   const [isFlushingPending, setIsFlushingPending] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [driveAccessToken, setDriveAccessToken] = useState('');
+  const [mysqlEndpointInput, setMysqlEndpointInput] = useState(() => getMysqlApiBaseUrl());
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
   const showToast = (msg: string) => {
@@ -272,11 +270,11 @@ export const SecurityAndSyncView: React.FC = () => {
       const res = await syncAllDataNow();
       if (res.cloudSynced) {
         showToast(
-          `✓ Sinkronisasi Lengkap Berhasil! ${res.totalAccounts} Akun User, ${res.totalStudents} Siswa, ${res.totalTeachers} Wali Kelas & ${res.cloudCount} data Cloud Firebase Firestore tersinkron.`
+          `✓ Sinkronisasi Lengkap Berhasil! ${res.totalAccounts} Akun User, ${res.totalStudents} Siswa, ${res.totalTeachers} Wali Kelas & ${res.cloudCount} data tersimpan di MySQL Hostinger.`
         );
       } else {
         showToast(
-          `⚠ Sinkronisasi Lokal selesai (${res.totalAccounts} User, ${res.totalStudents} Siswa), tetapi GAGAL masuk ke Firebase Firestore: ${res.error || 'Koneksi Firebase belum tersedia.'}`
+          `⚠ Sinkronisasi Lokal selesai (${res.totalAccounts} User, ${res.totalStudents} Siswa), belum terhubung ke server MySQL Hostinger: ${res.error || 'Pastikan api.php berjalan di Hostinger.'}`
         );
       }
     } catch (err) {
@@ -292,16 +290,21 @@ export const SecurityAndSyncView: React.FC = () => {
       const res = await pullAllDataFromFirestore();
       if (res.success) {
         showToast(
-          `✓ Pengambilan Data Berhasil! ${res.count} data dari Cloud Firebase Firestore disinkronkan ke perangkat ini.`
+          `✓ Pengambilan Data Berhasil! ${res.count} data dari database MySQL Hostinger disinkronkan ke perangkat ini.`
         );
       } else {
-        showToast(`⚠ Gagal menarik data dari Cloud Firebase Firestore: ${res.error || 'Koneksi Firebase tidak tersedia.'}`);
+        showToast(`⚠ Belum bisa menarik data dari MySQL Hostinger: ${res.error || 'Pastikan file api.php aktif di hosting.'}`);
       }
     } catch (err) {
-      showToast('Gagal mengambil data dari cloud: ' + String(err));
+      showToast('Gagal mengambil data dari MySQL: ' + String(err));
     } finally {
       setIsFirebasePulling(false);
     }
+  };
+
+  const handleSaveAndTestMysqlEndpoint = async () => {
+    setMysqlApiBaseUrl(mysqlEndpointInput);
+    await handlePullFromFirebaseNow();
   };
 
   return (
@@ -309,10 +312,10 @@ export const SecurityAndSyncView: React.FC = () => {
       {/* Header */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-5">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Enkripsi Data Siswa (AES-256-GCM), Sinkronisasi Google Drive &amp; Cloud Firebase Firestore
+          Enkripsi Data Siswa (AES-256-GCM), Sinkronisasi Google Drive &amp; Database MySQL Hostinger
         </h1>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          Keamanan informasi pribadi siswa (NISN, catatan ibadah, nilai raport) dengan Web Crypto API, cadangan Google Drive &amp; database Cloud Firebase Firestore realtime.
+          Keamanan informasi pribadi siswa (NISN, catatan ibadah, nilai raport) dengan Web Crypto API, cadangan Google Drive &amp; database MySQL Hostinger (PHP PDO) untuk 365+ murid bersamaan.
         </p>
       </div>
 
@@ -330,7 +333,7 @@ export const SecurityAndSyncView: React.FC = () => {
         </div>
       )}
 
-      {/* SECTION FIREBASE CLOUD FIRESTORE DATABASE */}
+      {/* SECTION HOSTINGER MYSQL DATABASE */}
       <div
         className={`rounded-2xl border-2 p-5 sm:p-6 shadow-md space-y-4 ${
           firebaseSyncStatus === 'error'
@@ -352,11 +355,11 @@ export const SecurityAndSyncView: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  Database Cloud Firebase Firestore
+                  Database MySQL Hostinger (PHP API)
                 </h2>
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
-                    firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore' && pendingSyncCount === 0
+                    firebaseSyncStatus === 'connected' && syncTransportMode === 'mysql' && pendingSyncCount === 0
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
                       : firebaseSyncStatus === 'syncing' || pendingSyncCount > 0
                       ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
@@ -367,7 +370,7 @@ export const SecurityAndSyncView: React.FC = () => {
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore' && pendingSyncCount === 0
+                      firebaseSyncStatus === 'connected' && syncTransportMode === 'mysql' && pendingSyncCount === 0
                         ? 'bg-emerald-500 animate-pulse'
                         : firebaseSyncStatus === 'syncing' || pendingSyncCount > 0
                         ? 'bg-amber-500 animate-pulse'
@@ -377,32 +380,21 @@ export const SecurityAndSyncView: React.FC = () => {
                     }`}
                   />
                   {firebaseSyncStatus === 'error'
-                    ? 'Firebase: Gagal Terhubung'
+                    ? 'MySQL: Gagal Terhubung'
                     : firebaseSyncStatus === 'syncing'
-                    ? 'Firebase: Sedang Sinkronisasi...'
+                    ? 'MySQL: Sedang Sinkronisasi...'
                     : firebaseSyncStatus === 'offline' || syncTransportMode === 'offline' || !isOnline
-                    ? 'Firebase: Perangkat Offline'
+                    ? 'Mode Preview Lokal / Offline'
                     : pendingSyncCount > 0
-                    ? `Firebase: ${pendingSyncCount} Antrean Belum Terkirim`
-                    : 'Firebase Firestore: Terhubung (Aktif)'}
+                    ? `MySQL: ${pendingSyncCount} Antrean Belum Terkirim`
+                    : 'MySQL Hostinger: Terhubung (Aktif)'}
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                  Supabase: Dinonaktifkan
+                  Firebase &amp; Supabase: Diputus
                 </span>
-                {firebaseUser && (
-                  <button
-                    type="button"
-                    onClick={signOutFirebase}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300 hover:bg-sky-200 cursor-pointer"
-                    title="Keluar dari akun Google Firebase Auth"
-                  >
-                    <LogOut className="w-3 h-3" />
-                    <span>{firebaseUser.email || 'Google Auth'}</span>
-                  </button>
-                )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono break-all">
-                Project: <span className="font-semibold text-slate-800 dark:text-slate-200">gen-lang-client-0142563430</span> · Database ID: <span className="font-semibold text-emerald-700 dark:text-emerald-400">{firebaseDatabaseId}</span> · Transport: <span className="font-semibold">{syncTransportMode}</span>
+                Endpoint: <span className="font-semibold text-emerald-700 dark:text-emerald-400">{getMysqlApiBaseUrl()}</span> · Transport: <span className="font-semibold">{syncTransportMode}</span>
               </p>
             </div>
           </div>
@@ -415,7 +407,7 @@ export const SecurityAndSyncView: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-bold shadow-sm shadow-emerald-700/20 cursor-pointer transition-all disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isFirebaseSyncing ? 'animate-spin' : ''}`} />
-              <span>{isFirebaseSyncing ? 'Menyinkronkan...' : 'Sinkronkan ke Firebase Sekarang'}</span>
+              <span>{isFirebaseSyncing ? 'Menyinkronkan...' : 'Kirim Data ke MySQL Sekarang'}</span>
             </button>
 
             <button
@@ -425,25 +417,56 @@ export const SecurityAndSyncView: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2 text-xs font-bold shadow-sm shadow-sky-600/20 cursor-pointer transition-all disabled:opacity-60"
             >
               <Download className={`w-3.5 h-3.5 ${isFirebasePulling ? 'animate-spin' : ''}`} />
-              <span>{isFirebasePulling ? 'Mengambil Data...' : 'Tarik Data dari Cloud (Device Ini)'}</span>
+              <span>{isFirebasePulling ? 'Mengambil Data...' : 'Tarik Data dari MySQL (Device Ini)'}</span>
             </button>
           </div>
         </div>
 
+        {/* Custom / Hostinger API Endpoint Config */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-3">
+          <div className="flex-1">
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              URL Endpoint API MySQL Hostinger (default: <code className="font-mono">/api.php</code>)
+            </label>
+            <input
+              type="text"
+              value={mysqlEndpointInput}
+              onChange={(e) => setMysqlEndpointInput(e.target.value)}
+              placeholder="/api.php atau https://domainanda.sch.id/api.php"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleSaveAndTestMysqlEndpoint}
+            disabled={isFirebaseSyncing || isFirebasePulling}
+            className="sm:mt-5 inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 dark:bg-emerald-700 hover:bg-slate-800 text-white px-3.5 py-2 text-xs font-bold cursor-pointer shrink-0 disabled:opacity-60"
+          >
+            <Server className="w-3.5 h-3.5" />
+            <span>Simpan &amp; Tes Koneksi MySQL</span>
+          </button>
+        </div>
+
         {(lastSyncError || pendingSyncCount > 0 || syncTransportMode === 'offline') && (
-          <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div
+            className={`rounded-xl border px-4 py-3 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+              firebaseSyncStatus === 'error'
+                ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
+                : 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+            }`}
+          >
             <div className="space-y-1">
-              <div className="font-bold flex items-center gap-1.5 text-rose-800 dark:text-rose-300">
+              <div className="font-bold flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>
                   {pendingSyncCount > 0
-                    ? `${pendingSyncCount} perubahan lokal masih menunggu masuk ke Firebase Firestore.`
-                    : 'Koneksi Firebase Firestore sedang offline / terkendala.'}
+                    ? `${pendingSyncCount} perubahan lokal masih menunggu dikirim ke MySQL Hostinger.`
+                    : 'Server PHP MySQL belum aktif di lingkungan ini (Mode Preview / Lokal).'}
                 </span>
               </div>
               <p className="text-[11px] leading-relaxed">
                 {lastSyncError ||
-                  'Pastikan perangkat terhubung internet dan aturan keamanan Firestore (Security Rules) mengizinkan akses baca/tulis.'}
+                  'Unggah isi folder hasil build (termasuk api.php) ke public_html Hostinger dan impor schema.sql di phpMyAdmin agar 365+ murid dapat login dan mengisi bersamaan.'}
               </p>
             </div>
             {pendingSyncCount > 0 && (
@@ -455,15 +478,15 @@ export const SecurityAndSyncView: React.FC = () => {
                   try {
                     const res = await flushPendingSyncs();
                     if (res.success) {
-                      showToast(`✓ Berhasil menyinkronkan ${res.syncedCount} perubahan tertunda ke Firebase Firestore!`);
+                      showToast(`✓ Berhasil menyinkronkan ${res.syncedCount} perubahan tertunda ke MySQL Hostinger!`);
                     } else {
-                      showToast(`⚠ Gagal flush antrean: ${res.error || 'Firebase belum terhubung.'}`);
+                      showToast(`⚠ Gagal kirim antrean: ${res.error || 'MySQL Hostinger belum terhubung.'}`);
                     }
                   } finally {
                     setIsFlushingPending(false);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isFlushingPending ? 'animate-spin' : ''}`} />
                 <span>{isFlushingPending ? 'Mengirim...' : 'Kirim Antrean Sekarang'}</span>
@@ -472,49 +495,49 @@ export const SecurityAndSyncView: React.FC = () => {
           </div>
         )}
 
-        {/* Cloud collection summary stats */}
+        {/* MySQL table summary stats */}
         <div className="grid grid-cols-2 sm:grid-cols-7 gap-2 text-center">
           <div className="rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-emerald-300 dark:border-emerald-700 shadow-2xs">
             <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Akun User</div>
             <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">{accounts.length}</div>
-            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">/users</div>
+            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">users</div>
           </div>
           <div className="rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Siswa</div>
             <div className="text-base font-extrabold text-slate-800 dark:text-white mt-0.5">{students.length}</div>
-            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">/students</div>
+            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">students</div>
           </div>
           <div className="rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Log Ibadah</div>
             <div className="text-base font-extrabold text-slate-800 dark:text-white mt-0.5">{dailyLogs.length}</div>
-            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">/dailyLogs</div>
+            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">daily_logs</div>
           </div>
           <div className="rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Ujian Praktik</div>
             <div className="text-base font-extrabold text-slate-800 dark:text-white mt-0.5">{examRecords.length}</div>
-            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">/examRecords</div>
+            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">exam_records</div>
           </div>
           <div className="rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Prestasi</div>
             <div className="text-base font-extrabold text-slate-800 dark:text-white mt-0.5">{budayaAwards.length}</div>
-            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">/budayaAwards</div>
+            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">budaya_awards</div>
           </div>
           <div className="rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pelanggaran</div>
             <div className="text-base font-extrabold text-slate-800 dark:text-white mt-0.5">{budayaViolations.length}</div>
-            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">/budayaViolations</div>
+            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">budaya_violations</div>
           </div>
           <div className="rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
             <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Absensi</div>
             <div className="text-base font-extrabold text-slate-800 dark:text-white mt-0.5">{attendanceRecords.length}</div>
-            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">/attendanceRecords</div>
+            <div className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">student_attendances</div>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-1">
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            Aturan Keamanan (Firebase Firestore Security Rules) terverifikasi &amp; melindungi privasi data siswa Al Azhar 21.
+            Koneksi PDO MySQL (InnoDB Transaction + Prepared Statement) siap melayani 365+ murid secara bersamaan di Hostinger.
           </span>
           <span className="font-mono text-[11px] mt-1 sm:mt-0">
             {lastSyncTime ? `Sinkron terakhir: ${lastSyncTime}` : 'Siap sinkronisasi'}

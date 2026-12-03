@@ -73,6 +73,22 @@ export default defineConfig(() => {
               res.end(JSON.stringify({ version: '2.5.1', buildTime: '2026-10-31T15:00:00Z' }));
               return;
             }
+            if (urlPath === '/api.php') {
+              res.writeHead(200, {
+                'Content-Type': 'application/json; charset=UTF-8',
+                'Cache-Control': 'no-cache, no-store, must-revalidate',
+              });
+              res.end(
+                JSON.stringify({
+                  success: false,
+                  phpNotActive: true,
+                  runtime: 'vite-node-preview',
+                  error:
+                    'Server preview ini menggunakan Node.js (PHP MySQL aktif otomatis setelah diunggah ke Hostinger bersama api.php).',
+                })
+              );
+              return;
+            }
             next();
           });
         },

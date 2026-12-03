@@ -524,7 +524,7 @@ const MainShell: React.FC = () => {
             <span className="hidden xl:inline text-xs font-bold">+ Pelanggaran</span>
           </button>
 
-          {/* Cloud Sync Status Indicator */}
+          {/* MySQL Hostinger Sync Status Indicator */}
           <button
             type="button"
             onClick={async () => {
@@ -544,10 +544,10 @@ const MainShell: React.FC = () => {
             }`}
             title={
               firebaseSyncStatus === 'error'
-                ? `Sinkronisasi Firebase Firestore Bermasalah (${pendingSyncCount} antrean). ${lastSyncError || 'Klik untuk periksa status.'}`
+                ? `Sinkronisasi MySQL Hostinger Bermasalah (${pendingSyncCount} antrean). ${lastSyncError || 'Klik untuk periksa status.'}`
                 : syncTransportMode === 'offline' || !isOnline
-                ? `Perangkat Offline (${pendingSyncCount} antrean lokal). Klik untuk periksa status Firebase Firestore.`
-                : `Firebase Cloud Firestore Terhubung (${students.length} Siswa, ${accounts.length} Akun). Terakhir disinkronkan: ${lastSyncTime || 'Otomatis'}. Klik untuk manajemen database.`
+                ? `Mode Lokal / Preview (${pendingSyncCount} antrean lokal). ${lastSyncError || 'Klik untuk konfigurasi API MySQL Hostinger (/api.php).'}`
+                : `MySQL Hostinger Terhubung (${students.length} Siswa, ${accounts.length} Akun). Terakhir disinkronkan: ${lastSyncTime || 'Otomatis'}. Klik untuk manajemen database.`
             }
           >
             <span
@@ -574,14 +574,14 @@ const MainShell: React.FC = () => {
             />
             <span className="hidden 2xl:inline text-[11px]">
               {firebaseSyncStatus === 'error'
-                ? `Belum Tersinkron${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`
+                ? `MySQL Bermasalah${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`
                 : firebaseSyncStatus === 'offline' || syncTransportMode === 'offline' || !isOnline
-                ? `Offline${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`
+                ? `Lokal${pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}`
                 : firebaseSyncStatus === 'syncing'
                 ? 'Sinkron...'
                 : pendingSyncCount > 0
                 ? `Antrean (${pendingSyncCount})`
-                : `Firebase (${students.length})`}
+                : `MySQL (${students.length})`}
             </span>
           </button>
 

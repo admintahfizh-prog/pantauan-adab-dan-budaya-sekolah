@@ -2234,6 +2234,17 @@ export async function createServerApp(): Promise<express.Express> {
     }
   });
 
+  // Node.js server guard for /api.php so preview/dev never serves raw PHP source code
+  app.all('/api.php', (_req, res) => {
+    res.status(200).json({
+      success: false,
+      phpNotActive: true,
+      runtime: isVercelRuntime ? 'vercel-serverless' : 'node-express',
+      error:
+        'Server preview berjalan di Node.js (PHP MySQL Hostinger aktif otomatis setelah folder dist dan api.php diunggah ke hosting Hostinger).',
+    });
+  });
+
   // Explicit JSON 404 for unknown /api/* routes so they never return HTML
   app.all('/api/*', (req, res) => {
     res.status(404).json({

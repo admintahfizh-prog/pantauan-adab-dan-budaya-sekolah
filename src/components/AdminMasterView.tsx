@@ -664,21 +664,20 @@ export const AdminMasterView: React.FC = () => {
       )}
 
       {(firebaseSyncStatus === 'error' ||
-        syncTransportMode === 'offline' ||
-        pendingSyncCount > 0) && (
-        <div className="rounded-xl border-2 border-rose-300 dark:border-rose-800 bg-rose-50/90 dark:bg-rose-950/40 px-4 py-3 text-xs text-rose-900 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        (pendingSyncCount > 0 && syncTransportMode === 'mysql')) && (
+        <div className="rounded-xl border-2 border-amber-300 dark:border-amber-800 bg-amber-50/90 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-1">
-            <div className="font-extrabold flex items-center gap-1.5 text-rose-800 dark:text-rose-300">
+            <div className="font-extrabold flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
-                {syncTransportMode === 'offline'
-                  ? 'Perhatian: Perangkat sedang Offline! Data menunggu koneksi untuk dikirim ke Firebase Firestore.'
-                  : `Sinkronisasi Cloud Firebase Firestore Tertunda (${pendingSyncCount} perubahan belum masuk database)`}
+                {firebaseSyncStatus === 'error'
+                  ? `Sinkronisasi MySQL Hostinger Bermasalah (${pendingSyncCount} antrean belum masuk database)`
+                  : `Sinkronisasi MySQL Hostinger Tertunda (${pendingSyncCount} perubahan belum masuk database)`}
               </span>
             </div>
-            <p className="text-[11px] leading-relaxed text-rose-800/90 dark:text-rose-200/90">
+            <p className="text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-200/90">
               {lastSyncError ||
-                'Input data baru saat ini masih tersimpan di browser ini (localStorage) sambil menunggu sinkronisasi Firebase Firestore.'}
+                'Input data baru saat ini tersimpan di browser ini (localStorage) sambil menunggu sinkronisasi ke /api.php MySQL Hostinger.'}
             </p>
           </div>
           <button
@@ -691,21 +690,21 @@ export const AdminMasterView: React.FC = () => {
                 if (res.success) {
                   triggerNotice(
                     res.syncedCount > 0
-                      ? `✓ Berhasil mengirim ${res.syncedCount} perubahan tertunda ke Firebase Firestore!`
-                      : '✓ Seluruh data sudah tersinkron dengan Firebase Firestore.',
+                      ? `✓ Berhasil mengirim ${res.syncedCount} perubahan tertunda ke MySQL Hostinger!`
+                      : '✓ Seluruh data sudah tersinkron dengan MySQL Hostinger.',
                     'success'
                   );
                 } else {
                   triggerNotice(
-                    `⚠ Gagal menyinkronkan ke Firebase Firestore: ${res.error || 'Koneksi Firebase belum terjangkau.'}`,
-                    'error'
+                    `⚠ Belum bisa menyinkronkan ke MySQL Hostinger: ${res.error || 'Server PHP /api.php belum aktif.'}`,
+                    'warning'
                   );
                 }
               } finally {
                 setIsFlushingPending(false);
               }
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFlushingPending ? 'animate-spin' : ''}`} />
             <span>{isFlushingPending ? 'Mengirim Ulang...' : 'Coba Sinkron Ulang Sekarang'}</span>
@@ -720,7 +719,7 @@ export const AdminMasterView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
-                  firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore'
+                  firebaseSyncStatus === 'connected' && syncTransportMode === 'mysql'
                     ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300'
                     : firebaseSyncStatus === 'error'
                     ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300'
@@ -729,29 +728,29 @@ export const AdminMasterView: React.FC = () => {
               >
                 <Sparkles className="w-3 h-3" />
                 <span>
-                  {firebaseSyncStatus === 'connected' && syncTransportMode === 'firestore'
-                    ? 'Sinkronisasi 2 Arah Aktif (Firebase Firestore)'
+                  {firebaseSyncStatus === 'connected' && syncTransportMode === 'mysql'
+                    ? 'Sinkronisasi 2 Arah Aktif (MySQL Hostinger)'
                     : syncTransportMode === 'offline'
-                    ? 'Mode Offline (Menunggu Koneksi Firebase)'
+                    ? 'Mode Preview Lokal (MySQL Aktif di Hostinger)'
                     : firebaseSyncStatus === 'error'
-                    ? 'Sinkronisasi Cloud Bermasalah'
-                    : 'Sinkronisasi Lokal & Firebase Firestore'}
+                    ? 'Sinkronisasi MySQL Bermasalah'
+                    : 'Sinkronisasi Lokal & MySQL Hostinger'}
                 </span>
               </span>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 {lastSyncTime
                   ? `Sinkron terakhir: ${lastSyncTime}`
-                  : `Status Cloud: ${
+                  : `Status DB: ${
                       firebaseSyncStatus === 'connected'
-                        ? 'Terhubung'
+                        ? 'Terhubung (MySQL)'
                         : firebaseSyncStatus === 'error'
                         ? 'Gagal Terhubung'
-                        : 'Memeriksa koneksi...'
+                        : 'Penyimpanan Lokal (Preview)'
                     }`}
               </span>
             </div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-1.5 leading-snug">
-              Pusat Sinkronisasi Semua Data & Daftar User (Siswa, Wali Kelas, Ibadah, Raport & Cloud Firebase)
+              Pusat Sinkronisasi Semua Data & Daftar User (Siswa, Wali Kelas, Ibadah, Raport & MySQL Hostinger)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
               Seluruh perubahan pada <strong>Data Siswa</strong>, <strong>Data Wali Kelas (7A–9E)</strong>, dan <strong>Daftar User</strong> tersinkronisasi otomatis pada 9 kolom utama (<code className="font-mono font-bold text-emerald-700 dark:text-emerald-400">nama, username, role, nis, nisn, kelas, term, nama_ortu, no_hp</code>).
@@ -765,7 +764,7 @@ export const AdminMasterView: React.FC = () => {
                 const res = syncUsersWithMasterData();
                 if (syncTransportMode === 'offline' || firebaseSyncStatus === 'error') {
                   triggerNotice(
-                    `⚠ Daftar User (${res.totalAccounts} User) diselaraskan di LOKAL, sedang mengirim ke Firebase Firestore...`,
+                    `✓ Daftar User (${res.totalAccounts} User) diselaraskan di penyimpanan lokal (otomatis tersinkron ke MySQL saat online di Hostinger).`,
                     'warning'
                   );
                 } else {

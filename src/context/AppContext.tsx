@@ -41,13 +41,6 @@ import {
 } from '../data/initialData';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import {
-  auth,
-  loginWithGoogle as firebaseLoginWithGoogle,
-  logoutFirebase as firebaseLogout,
-} from '../firebase';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
-import {
   PostgresBootstrapData,
   SyncTransportMode,
   fetchBootstrapFromPostgres,
@@ -75,6 +68,7 @@ import {
   deleteUserFromPostgres,
   resetOperationalPostgres,
   resetAllMasterPostgres,
+  getMysqlApiBaseUrl,
 } from '../lib/postgresSync.ts';
 import {
   mergeArraysWithLww,
@@ -82,6 +76,12 @@ import {
   resolveLwwRecord,
   stampUpdatedAt,
 } from '../lib/conflictResolution.ts';
+
+export interface FirebaseUser {
+  uid: string;
+  email?: string | null;
+  displayName?: string | null;
+}
 
 export function normalizeSemesterLabel(
   sem?: string,
@@ -1370,9 +1370,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     countPendingSyncRegistry(pendingSyncsRef.current)
   );
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
-  const firebaseDatabaseId =
-    firebaseConfig.firestoreDatabaseId ||
-    'ai-studio-pantauanadabibad-86fab5d8-9ae3-4258-9dbe-40042ba9fb19';
+  const firebaseDatabaseId = `MySQL Hostinger (${getMysqlApiBaseUrl()})`;
   const lastMutationAtRef = useRef<number>(0);
   const isPullingRef = useRef<boolean>(false);
   const isFlushingPendingRef = useRef<boolean>(false);
@@ -1514,11 +1512,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
         setLastSyncTime(`${successLabel} · ${timeStr} WIB`);
       }
+    } else if (transport.phpNotActive) {
+      // Preview runtime (Vite / Node.js) does not execute api.php; keep calm offline/local status instead of red error
+      setFirebaseSyncStatus('offline');
+      setLastSyncError(
+        explicitError ||
+          transport.lastError ||
+          'Mode Preview Lokal (Node.js): sinkronisasi MySQL (/api.php) aktif otomatis setelah diunggah ke Hostinger.'
+      );
     } else {
       const msg =
         explicitError ||
         transport.lastError ||
-        'Gagal menyinkronkan data ke Cloud Firebase Firestore.';
+        'Gagal menyinkronkan data ke database MySQL Hostinger.';
       setFirebaseSyncStatus(isOnline ? 'error' : 'offline');
       setLastSyncError(msg);
     }
@@ -1532,7 +1538,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       hour: '2-digit',
       minute: '2-digit',
     });
-    setLastSyncTime(`Konflik ${entityLabel} diselesaikan (LWW Firebase) · ${timeStr} WIB`);
+    setLastSyncTime(`Konflik ${entityLabel} diselesaikan (LWW MySQL) · ${timeStr} WIB`);
     const now = Date.now();
     if (now - lastConflictNotifAtRef.current > 4000) {
       lastConflictNotifAtRef.current = now;
@@ -1542,11 +1548,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         title: `Sinkronisasi LWW: ${entityLabel} Diperbarui`,
         message:
           detailMessage ||
-          `Terdeteksi perubahan bersamaan pada ${entityLabel}. Versi dengan timestamp terbaru di Firebase Firestore diprioritaskan (Last-Write-Wins) agar seluruh perangkat konsisten.`,
+          `Terdeteksi perubahan bersamaan pada ${entityLabel}. Versi dengan timestamp terbaru di database MySQL Hostinger diprioritaskan (Last-Write-Wins) agar seluruh perangkat konsisten.`,
         type: 'info',
         createdAt: `Baru saja · ${timeStr} WIB`,
         read: false,
-        senderName: 'Sistem Resolusi Konflik Firebase Firestore (LWW)',
+        senderName: 'Sistem Resolusi Konflik MySQL Hostinger (LWW)',
       };
       setNotifications((prev) => [conflictNotif, ...prev.slice(0, 49)]);
     }
@@ -2594,7 +2600,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       recordSyncOutcome(
         ok,
         firstError,
-        syncedCount > 0 ? `${syncedCount} perubahan tersinkron ke Firebase Firestore` : undefined
+        syncedCount > 0 ? `${syncedCount} perubahan tersinkron ke MySQL Hostinger` : undefined
       );
       return { success: ok, syncedCount, error: firstError };
     } finally {
@@ -2602,15 +2608,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Sinkronkan status login Firebase Auth
+  // Firebase Auth diputuskan (sistem menggunakan akun NIS / Username MySQL Hostinger)
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
-      setFirebaseUser(fbUser);
-    });
-    return () => unsubscribe();
+    setFirebaseUser(null);
   }, []);
 
-  // Hidrasi awal langsung dari Cloud Firebase Firestore
+  // Hidrasi awal langsung dari API MySQL Hostinger (/api.php)
   useEffect(() => {
     setFirebaseSyncStatus(isOnline ? 'syncing' : 'offline');
     const startedAt = Date.now();
@@ -2623,20 +2626,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (countPendingSyncRegistry(pendingSyncsRef.current) > 0) {
             await flushPendingSyncs();
           } else {
-            recordSyncOutcome(true, undefined, 'Tersinkron Firebase');
+            recordSyncOutcome(true, undefined, 'Tersinkron MySQL Hostinger');
           }
         } else {
           recordSyncOutcome(false, transport.lastError || undefined);
         }
       })
       .catch((err) => {
-        console.warn('Initial Firebase bootstrap note:', err);
         recordSyncOutcome(false, err instanceof Error ? err.message : String(err));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Polling & focus auto-sync agar perubahan di browser/device lain otomatis tersinkron
+  // Polling & focus auto-sync agar perubahan di perangkat lain otomatis tersinkron ke MySQL Hostinger
   useEffect(() => {
     if (!isOnline) {
       setFirebaseSyncStatus('offline');
@@ -2645,6 +2647,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const runBackgroundPull = async () => {
       if (isPullingRef.current) return;
+      if (getLastSyncTransportState().phpNotActive) return;
       if (Date.now() - lastMutationAtRef.current < 3500) return;
       isPullingRef.current = true;
       const startedAt = Date.now();
@@ -2657,7 +2660,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (countPendingSyncRegistry(pendingSyncsRef.current) > 0) {
             await flushPendingSyncs();
           } else {
-            recordSyncOutcome(true, undefined, 'Auto-sync Firebase');
+            recordSyncOutcome(true, undefined, 'Auto-sync MySQL');
           }
         } else if (!pgData) {
           recordSyncOutcome(false, transport.lastError || undefined);
@@ -2694,7 +2697,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOnline]);
 
-  // Pull / download all master data from Cloud Firebase Firestore
+  // Pull / download all master data from MySQL Hostinger API (/api.php)
   const pullAllDataFromFirestore = async (): Promise<{
     success: boolean;
     count: number;
@@ -2715,7 +2718,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const transport = getLastSyncTransportState();
       setSyncTransportMode(transport.mode);
       if (!pgData) {
-        const errMsg = transport.lastError || 'Gagal terhubung ke Cloud Firebase Firestore.';
+        const errMsg = transport.lastError || 'Gagal terhubung ke API MySQL Hostinger (/api.php).';
         recordSyncOutcome(false, errMsg);
         return {
           success: false,
@@ -2728,11 +2731,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (countPendingSyncRegistry(pendingSyncsRef.current) > 0) {
         await flushPendingSyncs();
       } else {
-        recordSyncOutcome(true, undefined, 'Tersinkron Firebase');
+        recordSyncOutcome(true, undefined, 'Tersinkron MySQL Hostinger');
       }
       return { success: true, count: totalCount };
     } catch (err) {
-      console.warn('pullAllDataFromFirestore note:', err);
       const errMsg = err instanceof Error ? err.message : String(err);
       recordSyncOutcome(false, errMsg);
       return {
@@ -6270,46 +6272,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const signInWithGoogle = async () => {
-    setFirebaseSyncStatus('syncing');
-    try {
-      const user = await firebaseLoginWithGoogle();
-      if (user) {
-        setFirebaseUser(user);
-        setFirebaseSyncStatus('connected');
-        const emailLower = (user.email || '').toLowerCase();
-        const isAdmin =
-          emailLower === 'muhxavian07@gmail.com' ||
-          emailLower === 'muhxavian07@smpialazhar21.sch.id' ||
-          emailLower.includes('admin') ||
-          emailLower.includes('alazhar21');
-        const newAcc: UserAccount = {
-          id: `usr-fb-${user.uid}`,
-          name: user.displayName || 'Pengguna Google Al Azhar 21',
-          username: emailLower.split('@')[0] || 'google_user',
-          role: isAdmin ? UserRole.ADMIN : UserRole.MURID,
-          jabatan: isAdmin
-            ? 'Administrator Sistem & Koordinator Adab (Firebase Auth)'
-            : 'Siswa / Orang Tua Siswa (Firebase Auth)',
-        };
-        setCurrentUser(newAcc);
-        setIsLoginPageOpen(false);
-      }
-    } catch (err) {
-      console.error('Firebase Google sign-in failed:', err);
-      setFirebaseSyncStatus('error');
-      throw err;
-    }
+    throw new Error(
+      'Login Google Firebase telah dinonaktifkan. Sistem terhubung ke database MySQL Hostinger—silakan masuk menggunakan Username / NIS.'
+    );
   };
 
   const signOutFirebase = async () => {
-    try {
-      await firebaseLogout();
-      setFirebaseUser(null);
-      setFirebaseSyncStatus('idle');
-      logout();
-    } catch (err) {
-      console.error('Firebase logout failed:', err);
-    }
+    setFirebaseUser(null);
+    logout();
   };
 
   const syncAllToFirestore = async (customPayload?: {
@@ -6511,19 +6481,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           pgLogsRes.error ||
           opBad?.error ||
           getLastSyncTransportState().lastError ||
-          'Sebagian data gagal disinkronkan ke Cloud Firebase Firestore.'
+          'Sebagian data gagal disinkronkan ke MySQL Hostinger.'
         : undefined;
 
       if (totalConflicts > 0) {
         handleServerLwwConflict(
           'Sinkronisasi Massal',
-          `${totalConflicts} data diselesaikan menggunakan versi terbaru di Firebase Firestore (Last-Write-Wins).`
+          `${totalConflicts} data diselesaikan menggunakan versi terbaru di MySQL Hostinger (Last-Write-Wins).`
         );
       }
       recordSyncOutcome(
         allOk,
         firstError,
-        totalConflicts > 0 ? undefined : 'Tersinkron Firebase'
+        totalConflicts > 0 ? undefined : 'Tersinkron MySQL Hostinger'
       );
       return {
         success: allOk,
@@ -6531,7 +6501,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         error: firstError,
       };
     } catch (err: unknown) {
-      console.error('syncAllToFirestore error:', err);
       const msg = err instanceof Error ? err.message : String(err);
       recordSyncOutcome(false, msg);
       return { success: false, count, error: msg };
@@ -6688,17 +6657,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(STORAGE_KEYS.RESET_EPOCH, String(resetEpoch));
     } catch {}
 
-    // 6. Reset Operational Data directly on Firebase Firestore
+    // 6. Reset Operational Data directly on MySQL Hostinger
     let firestoreError: string | undefined;
     if (isOnline) {
       setFirebaseSyncStatus('syncing');
       try {
-        const ok = await resetOperationalPostgres({
+        const res = await resetOperationalPostgres({
           ...options,
           resetEpoch,
           resetBy: currentUser?.name || 'Administrator',
         });
-        if (ok) {
+        if (res.ok) {
           if (options.clearDailyLogs) pendingSyncsRef.current.upserts.dailyLogs = [];
           if (options.clearExams) pendingSyncsRef.current.upserts.examRecords = [];
           if (options.clearAttendance) {
@@ -6714,15 +6683,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             pendingSyncsRef.current.deletes.budayaAwards = [];
           }
           persistPendingSyncs();
-          recordSyncOutcome(true, undefined, 'Data operasional dikosongkan di Firebase');
+          recordSyncOutcome(true, undefined, 'Data operasional dikosongkan di MySQL');
         } else {
           firestoreError =
+            res.error ||
             getLastSyncTransportState().lastError ||
-            'Sebagian data gagal dihapus di Cloud Firebase Firestore.';
+            'Sebagian data gagal dihapus di MySQL Hostinger.';
           recordSyncOutcome(false, firestoreError);
         }
       } catch (err) {
-        console.warn('resetOperationalData Firebase note:', err);
         firestoreError = err instanceof Error ? err.message : String(err);
         recordSyncOutcome(false, firestoreError);
       }
@@ -6915,12 +6884,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
         };
         persistPendingSyncs();
-        recordSyncOutcome(true, undefined, 'Reset Total Master & Operasional di Firebase');
+        recordSyncOutcome(true, undefined, 'Reset Total Master & Operasional di MySQL');
       } else {
         serverError =
           res.error ||
           getLastSyncTransportState().lastError ||
-          'Gagal melakukan reset total di Cloud Firebase Firestore.';
+          'Gagal melakukan reset total di MySQL Hostinger.';
         recordSyncOutcome(false, serverError);
       }
     }
@@ -6940,8 +6909,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       success: !serverError,
       clearedCount,
       message: !serverError
-        ? `✓ Reset Total berhasil! ${clearedCount} data master & operasional dikosongkan menjadi 0 di seluruh sistem & Firebase Firestore (Akun Admin & Logo tetap aman).`
-        : `Sebagian data lokal dibersihkan, namun cloud melaporkan: ${serverError}`,
+        ? `✓ Reset Total berhasil! ${clearedCount} data master & operasional dikosongkan menjadi 0 di seluruh sistem & MySQL Hostinger (Akun Admin & Logo tetap aman).`
+        : `Sebagian data lokal dibersihkan, namun server melaporkan: ${serverError}`,
       error: serverError,
     };
   };
@@ -7122,9 +7091,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         } else if (hadConflict) {
           handleServerLwwConflict('Kredensial Siswa');
         }
-        recordSyncOutcome(ok, syncError, hadConflict ? undefined : 'Kredensial Siswa tersinkron Firebase');
+        recordSyncOutcome(ok, syncError, hadConflict ? undefined : 'Kredensial Siswa tersinkron MySQL');
       } catch (err: any) {
-        console.warn('standardizeStudentCredentialsWithNis sync error:', err);
         syncError = err?.message || String(err);
         recordSyncOutcome(false, syncError);
       }
@@ -7150,7 +7118,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const targetLabel = isAll ? 'seluruh siswa (7A–9E)' : `siswa di Kelas ${classFilter}`;
     const exampleNis = targetStudents[0]?.nis || '4321-2627298';
-    const message = `✓ Berhasil mengubah Username & Password ${targetStudents.length} ${targetLabel} menjadi NIS (contoh: ${exampleNis}). Seluruh akun otomatis tersinkron ke Firebase Firestore!`;
+    const message = `✓ Berhasil mengubah Username & Password ${targetStudents.length} ${targetLabel} menjadi NIS (contoh: ${exampleNis}). Seluruh akun otomatis tersinkron ke MySQL Hostinger!`;
 
     return {
       success: true,
