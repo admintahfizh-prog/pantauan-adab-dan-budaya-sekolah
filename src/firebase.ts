@@ -92,8 +92,8 @@ export interface FirestoreErrorInfo {
 
 export function handleFirestoreError(
   error: unknown,
-  operationType: OperationType,
-  path: string | null
+  operationType: OperationType = OperationType.WRITE,
+  path: string | null = null
 ): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
